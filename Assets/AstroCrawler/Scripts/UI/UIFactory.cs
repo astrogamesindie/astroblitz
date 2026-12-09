@@ -775,17 +775,22 @@ namespace AstroCrawler
             mask.gameObject.AddComponent<RectMask2D>();
 
             var shine = Rect(mask, "Shine", new Color(1f, 1f, 1f, alpha), ArtLibrary.ShineStreak);
-            var height = button.sizeDelta.y;
-            var width = button.sizeDelta.x;
+            // The button's real size, not its sizeDelta: a button stretched
+            // between anchors (the stage page's JOGAR in portrait) has a
+            // negative sizeDelta.x, and the streak sat stuck at its left edge.
+            var height = button.rect.height > 0f ? button.rect.height : button.sizeDelta.y;
             Place(shine.rectTransform, new Vector2(0f, 0.5f), Vector2.zero, new Vector2(height * 1.1f, height * 1.6f));
 
-            var from = -height * 1.2f;
-            var to = width + height * 0.2f;
             const float sweep = 0.75f;
             var rect = shine.rectTransform;
             LeanTween.value(shine.gameObject, t =>
             {
-                if (rect == null) return;
+                if (rect == null || button == null) return;
+                // Measured every frame: the button may be laid out (or resized
+                // by the banner) after the shine was added.
+                var h = button.rect.height > 0f ? button.rect.height : height;
+                var from = -h * 1.2f;
+                var to = button.rect.width + h * 0.2f;
                 var k = Mathf.Clamp01(t * period / sweep);
                 rect.anchoredPosition = new Vector2(Mathf.Lerp(from, to, k * k * (3f - 2f * k)), 0f);
             }, 0f, 1f, period).setLoopClamp().setIgnoreTimeScale(true);

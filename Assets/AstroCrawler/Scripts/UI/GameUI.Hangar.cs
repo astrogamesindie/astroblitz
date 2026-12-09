@@ -38,15 +38,12 @@ namespace AstroCrawler
         /// <summary>Alpha of a hangar card one step away from the middle of the carousel.</summary>
         private const float HangarNeighbourAlpha = 0.4f;
 
-        /// <summary>Portrait: height of the carousel arrows, in the card's lower half (thumb zone).</summary>
-        // Portrait hangar card sizing (BindHangarButtons): the card grows with the
-        // screen, the neighbours keep a glimpse at the edges.
+        // Portrait hangar card sizing (FitHangarCard): the card grows with the
+        // screen, the neighbours keep a glimpse at the edges, and the card is
+        // centred in the room with the arrows at its vertical centre.
         private const float HangarCardWidthShare = 0.72f; // the arrows at the edges stay clear of the card
         private const float HangarCardMaxScale = 1.7f;
         private const float HangarCardMargin = 30f;
-        private const float HangarSpareBelowShare = 0.35f;
-        // At the old 1.25 scale; scaled with the card.
-        private const float CarouselArrowYPortrait = -330f;
 
         /// <summary>Frame, bars and glow of the hangar cards: the interface's cyan, whatever the ship's colour.</summary>
         private static Color HangarFrame => UIFactory.Accent;
@@ -395,11 +392,14 @@ namespace AstroCrawler
             // The card used to be drawn at a fixed 1.25 and left an empty band
             // on tall phones. It now grows to the screen: as large as the
             // height allows, up to HangarCardWidthShare of the width (so the
-            // neighbours still peek in), never below the old 1.25. What height
-            // is left goes mostly above the card, the button nearer the thumb.
+            // neighbours still peek in), never below the old 1.25.
+            // Revision 08/12/2026: the card (with the badge over its top edge)
+            // is centred in the room between the title and the banner; it used
+            // to drop by a share of the spare height and read as too low. The
+            // arrows sit at the card's vertical centre (they were in its lower half).
             // The carousel only moves x, so the content's y stays.
             var scale = ShipCarouselScale;
-            var drop = 0f;
+            var cardCentre = 0f;
             var root = shipScroll != null ? shipScroll.transform as RectTransform : null;
             if (root != null && shipPanels.Count > 0 && shipPanels[0] != null)
             {
@@ -407,21 +407,27 @@ namespace AstroCrawler
                 var room = root.rect;
                 if (card.height > 0f && room.height > 0f)
                 {
-                    var byHeight = (room.height - HangarCardMargin * 2f) / card.height;
+                    var overhang = shipBadges.Count > 0 && shipBadges[0] != null
+                        ? Mathf.Max(0f, shipBadges[0].rectTransform.anchoredPosition.y) : 0f;
+                    var byHeight = (room.height - HangarCardMargin * 2f) / (card.height + overhang);
                     var byWidth = room.width * HangarCardWidthShare / card.width;
                     scale = Mathf.Clamp(Mathf.Min(byHeight, byWidth), ShipCarouselScale, HangarCardMaxScale);
                     root.localScale = Vector3.one * scale;
-                    var spare = Mathf.Max(0f, room.height - HangarCardMargin * 2f - card.height * scale);
-                    drop = spare * HangarSpareBelowShare;
+                    // Card plus badge centred on the root's centre (the root
+                    // scales around it): the card's own y is -20 in the content.
+                    var cardY = shipPanels[0].anchoredPosition.y;
+                    var contentY = -cardY - overhang * 0.5f;
                     if (shipContent != null)
-                        shipContent.anchoredPosition = new Vector2(shipContent.anchoredPosition.x, -drop / scale);
+                        shipContent.anchoredPosition = new Vector2(shipContent.anchoredPosition.x, contentY);
+                    // In the page's units: the root's centre plus the card's offset from it.
+                    var rootCentre = (root.offsetMin.y + root.offsetMax.y) * 0.5f;
+                    cardCentre = rootCentre + (contentY + cardY) * scale;
                 }
             }
             foreach (var name in new[] { "ShipPrevious", "ShipNext" })
             {
                 var arrow = shipScreen != null ? shipScreen.Find(name) as RectTransform : null;
-                if (arrow != null) arrow.anchoredPosition = new Vector2(arrow.anchoredPosition.x,
-                    CarouselArrowYPortrait * scale / ShipCarouselScale - drop);
+                if (arrow != null) arrow.anchoredPosition = new Vector2(arrow.anchoredPosition.x, cardCentre);
             }
         }
 

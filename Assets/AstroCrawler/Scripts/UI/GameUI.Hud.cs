@@ -66,6 +66,19 @@ namespace AstroCrawler
         [SerializeField] private Button detailsDismissButton;
         [SerializeField] private Button detailsCloseButton;
 
+        // Hull panel: narrower in portrait (revision 08/12/2026) so the upgrades
+        // panel fits beside it at the top, between it and the pause button.
+        private static float HullPanelWidth => UIFactory.Pick(600f, 420f);
+        private const float HudMargin = 24f;
+        private const float HudGap = 16f;
+        // The ship's level as a hex badge left of the XP bar (the bar itself
+        // carries no text any more).
+        private const float LevelBadgeSize = 52f;
+        // Portrait: the wave track's row, pushed down when the upgrades panel
+        // beside the hull panel grows past it.
+        private const float WaveTrackYPortrait = -204f;
+        private const float WaveRowGap = 20f;
+
         // Initial dimensions; the live panel fits the acquired icons and safe area.
         private const float UpgradesPanelHeight = 250f;
         private const float UpgradesPanelWidth = 468f;
@@ -146,25 +159,26 @@ namespace AstroCrawler
         {
             var left = UIFactory.Panel9(hudRoot, "LeftPanel", UIFactory.Panel);
             hullPanel = left.rectTransform;
-            UIFactory.Place(hullPanel, new Vector2(0f, 1f), new Vector2(24f, -24f), new Vector2(600f, 160f));
+            var width = HullPanelWidth;
+            UIFactory.Place(hullPanel, new Vector2(0f, 1f), new Vector2(HudMargin, -HudMargin), new Vector2(width, 160f));
             UIFactory.DropShadow(left, 26f, 10f, 0.55f);
             HudFrame(left, UIFactory.Accent);
 
             waveNote = UIFactory.Label(hullPanel, "Note", "", UIFactory.TextCaption, UIFactory.InkDim,
                 TextAlignmentOptions.TopLeft, true);
             UIFactory.Place(waveNote.rectTransform, new Vector2(0f, 1f), new Vector2(26f, -12f),
-                new Vector2(548f, 34f));
+                new Vector2(width - 52f, 34f));
             waveNote.characterSpacing = 2f;
 
             hpFill = UIFactory.GhostBar(hullPanel, "HpBar", UIFactory.Good,
                 Palette.Alfa(Palette.Magenta, 0.75f), Palette.Vidro(Palette.Magenta, 0.1f, 0.95f), out hpGhost);
             UIFactory.Place((RectTransform)hpFill.rectTransform.parent, new Vector2(0f, 0f),
-                new Vector2(26f, 68f), new Vector2(548f, 46f));
+                new Vector2(26f, 68f), new Vector2(width - 52f, 46f));
 
             hpLabel = UIFactory.Label(hullPanel, "HpLabel", "", UIFactory.TextBody, UIFactory.Ink,
                 TextAlignmentOptions.Center, true);
             UIFactory.Place(hpLabel.rectTransform, new Vector2(0f, 0f), new Vector2(26f, 68f),
-                new Vector2(548f, 46f));
+                new Vector2(width - 52f, 46f));
             UIFactory.AddUnderlay(hpLabel);
 
             // A halo behind the hull bar's track: green while healthy, red when low.
@@ -177,12 +191,14 @@ namespace AstroCrawler
         private void BuildUpgradesPanel()
         {
             // Landscape: left of the pause button, which owns the corner.
-            // Portrait: bottom left, opposite the ability and speed controls.
+            // Portrait: at the top, right of the (narrower) hull panel; it used
+            // to sit bottom left, among the ability buttons.
             var width = UpgradesPanelWidth;
             var right = UIFactory.Panel9(hudRoot, "RightPanel", UIFactory.Panel);
             upgradesPanel = right.rectTransform;
             if (UIFactory.Portrait)
-                UIFactory.Place(right.rectTransform, new Vector2(0f, 0f), new Vector2(24f, 32f),
+                UIFactory.Place(right.rectTransform, new Vector2(0f, 1f),
+                    new Vector2(HudMargin + HullPanelWidth + HudGap, -HudMargin),
                     new Vector2(width, UpgradesPanelHeight));
             else
                 UIFactory.Place(right.rectTransform, new Vector2(1f, 1f), new Vector2(-172f, -24f),
@@ -243,7 +259,8 @@ namespace AstroCrawler
             {
                 // Fold toward the edge that owns the panel; expand away from it.
                 var angle = upgradesMinimized ? -90f : 90f;
-                upgradesToggleIcon.localRotation = Quaternion.Euler(0f, 0f, UIFactory.Portrait ? -angle : angle);
+                // The panel hangs from the top edge in both orientations now.
+                upgradesToggleIcon.localRotation = Quaternion.Euler(0f, 0f, angle);
             }
         }
 
@@ -256,7 +273,9 @@ namespace AstroCrawler
             var rows = cardSlots > IconColumns ? 2 : 1;
             var contentWidth = columns * IconStep - (IconStep - IconSize);
             // Reserve the opposite controls, hull panel and margins in canvas units.
-            var available = Mathf.Max(180f, hudRoot.rect.width - UIFactory.Pick(844f, 324f));
+            // Portrait: the hull panel on the left, pause and speed (128) on the right.
+            var reserve = UIFactory.Pick(844f, HudMargin + HullPanelWidth + HudGap + HudGap + 128f + HudMargin);
+            var available = Mathf.Max(180f, hudRoot.rect.width - reserve);
             var width = Mathf.Min(contentWidth + 44f, available);
             var scale = Mathf.Min(1f, (width - 44f) / contentWidth);
             var contentHeight = rows * IconStep - (IconStep - IconSize);
@@ -264,6 +283,7 @@ namespace AstroCrawler
             var size = new Vector2(width, height);
             if (size == upgradeLayoutSize) return;
             upgradeLayoutSize = size;
+            PositionWaveRow(height);
             upgradesPanel.sizeDelta = size;
             pilesLabel.rectTransform.sizeDelta = new Vector2(width - 84f, 40f);
             // Small panels keep only the fold control; the long heading must
@@ -282,6 +302,21 @@ namespace AstroCrawler
                 child.anchoredPosition = UpgradeIconPosition(slot);
                 slot++;
             }
+        }
+
+        /// <summary>
+        /// Portrait: the wave track (and the score under it) sits under the top
+        /// panels; it moves down only when the upgrades panel is taller than
+        /// its usual row allows.
+        /// </summary>
+        private void PositionWaveRow(float upgradesHeight)
+        {
+            if (!UIFactory.Portrait) return;
+            var y = Mathf.Min(WaveTrackYPortrait, -(HudMargin + upgradesHeight + WaveRowGap));
+            if (waveTrack != null) waveTrack.anchoredPosition = new Vector2(waveTrack.anchoredPosition.x, y);
+            if (endlessScoreLabel != null)
+                endlessScoreLabel.rectTransform.anchoredPosition =
+                    new Vector2(endlessScoreLabel.rectTransform.anchoredPosition.x, y - 112f);
         }
 
         private Vector2 UpgradeIconPosition(int slot)
@@ -332,8 +367,10 @@ namespace AstroCrawler
             var count = run != null ? run.waveTrackLength : RunController.WavesPerRun;
             waveTrack = UIFactory.NewRect(hudRoot, "WaveTrack");
             // Portrait: its own row under the hull panel and the corner buttons.
-            UIFactory.Place(waveTrack, new Vector2(0.5f, 1f), new Vector2(0f, UIFactory.Pick(-28f, -204f)),
+            UIFactory.Place(waveTrack, new Vector2(0.5f, 1f), new Vector2(0f, UIFactory.Pick(-28f, WaveTrackYPortrait)),
                 new Vector2((count - 1) * WaveNodeStep + 80f, 64f));
+            // Rebuilt mid-run (a new stage length): keep it under the upgrades panel.
+            if (upgradeLayoutSize.y > 0f) PositionWaveRow(upgradeLayoutSize.y);
 
             var start = -(count - 1) * WaveNodeStep * 0.5f;
 
@@ -510,23 +547,42 @@ namespace AstroCrawler
         /// The ship's level in this run, right under the hull bar: thinner and
         /// blue, so the two bars read as one block without being confused.
         /// </summary>
+        /// <summary>
+        /// The ship's level as a hex badge with its number, and the XP bar
+        /// beside it: just the blue bar (revision 08/12/2026: the "NAVE NV 10 ·
+        /// 4 / 163 XP" text inside it is gone). xpLabel is the badge's number.
+        /// </summary>
         private void BuildXpBar()
         {
+            var width = HullPanelWidth;
+            var badge = UIFactory.Rect(hullPanel, "LevelBadge", Palette.Vidro(UIFactory.Accent, 0.2f, 0.95f),
+                ArtLibrary.IconHexFill);
+            badge.preserveAspect = true;
+            badge.raycastTarget = false;
+            UIFactory.Place(badge.rectTransform, new Vector2(0f, 0f), new Vector2(22f, 8f),
+                new Vector2(LevelBadgeSize, LevelBadgeSize));
+            var frame = UIFactory.Rect(badge.rectTransform, "Frame", UIFactory.Accent, ArtLibrary.IconHexFrame);
+            frame.preserveAspect = true;
+            frame.raycastTarget = false;
+            UIFactory.Stretch(frame.rectTransform);
+
+            xpLabel = UIFactory.Label(badge.rectTransform, "XpLabel", "", 28, UIFactory.Ink,
+                TextAlignmentOptions.Center, true);
+            UIFactory.Stretch(xpLabel.rectTransform, 4f);
+            xpLabel.textWrappingMode = TextWrappingModes.NoWrap;
+            xpLabel.enableAutoSizing = true;
+            xpLabel.fontSizeMin = 16f;
+            xpLabel.fontSizeMax = 28f;
+            UIFactory.AddUnderlay(xpLabel);
+
             Image back;
             xpFill = UIFactory.Bar(hullPanel, "XpBar", UIFactory.Accent,
                 new Color(0.04f, 0.07f, 0.13f, 0.95f), out back);
             UIFactory.GlowShadow(back, WithAlpha(UIFactory.Accent, 0.22f), 14f, 0.03f);
+            var barX = 22f + LevelBadgeSize + 10f;
             UIFactory.Place((RectTransform)xpFill.rectTransform.parent, new Vector2(0f, 0f),
-                new Vector2(26f, 20f), new Vector2(548f, 36f));
+                new Vector2(barX, 24f), new Vector2(width - barX - 26f, 20f));
             xpFill.fillAmount = 0f;
-
-            xpLabel = UIFactory.Label(hullPanel, "XpLabel", "", UIFactory.TextCaption, UIFactory.Ink,
-                TextAlignmentOptions.Center, true);
-            UIFactory.Place(xpLabel.rectTransform, new Vector2(0f, 0f), new Vector2(26f, 20f),
-                new Vector2(548f, 36f));
-            xpLabel.characterSpacing = 3f;
-            xpLabel.textWrappingMode = TextWrappingModes.NoWrap;
-            UIFactory.AddUnderlay(xpLabel);
         }
 
         private void BuildToast()
@@ -853,7 +909,8 @@ namespace AstroCrawler
                 endlessScoreLabel = UIFactory.Label(hudRoot, "EndlessScore", "", 34, UIFactory.Evolved,
                     TextAlignmentOptions.Center, true);
                 UIFactory.Place(endlessScoreLabel.rectTransform, new Vector2(0.5f, 1f),
-                    new Vector2(0f, UIFactory.Pick(-28f, -204f) - 112f), new Vector2(520f, 44f));
+                    new Vector2(0f, (waveTrack != null ? waveTrack.anchoredPosition.y : UIFactory.Pick(-28f, WaveTrackYPortrait)) - 112f),
+                    new Vector2(520f, 44f));
                 endlessScoreLabel.characterSpacing = 3f;
                 endlessScoreLabel.textWrappingMode = TextWrappingModes.NoWrap;
                 endlessScoreLabel.raycastTarget = false;
@@ -954,12 +1011,9 @@ namespace AstroCrawler
             {
                 Juice.FillTo(xpFill, run.xpFraction, 0.15f);
             }
-            builder.Length = 0;
-            // "Nave", because the stages are called Nível 1/2/3 too.
-            builder.Append(L("NAVE NV ", "SHIP LV ", "NAVE NV ")).Append(run.level).Append("   ·   ");
-            if (run.isMaxLevel) builder.Append(L("MÁXIMO", "MAX", "MÁXIMO"));
-            else builder.Append(run.xp).Append(" / ").Append(run.xpToNext).Append(" XP");
-            xpLabel.text = builder.ToString();
+            // The badge shows the ship's level alone; at the cap it turns gold.
+            xpLabel.text = run.level.ToString();
+            xpLabel.color = run.isMaxLevel ? UIFactory.Evolved : UIFactory.Ink;
             if (leveled) Juice.Punch(xpLabel.transform, 0.18f, 0.3f);
         }
 

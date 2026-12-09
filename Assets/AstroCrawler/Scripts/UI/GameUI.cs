@@ -37,7 +37,7 @@ namespace AstroCrawler
         /// older layout is rebuilt at runtime - correct, just slower to boot -
         /// until Tools > AstroCrawler > Reassar interface bakes the new one.
         /// </summary>
-        public const int LayoutVersion = 35;
+        public const int LayoutVersion = 36;
 
         private RunController run;
         private GameConfig config;

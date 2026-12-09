@@ -109,18 +109,24 @@ namespace AstroCrawler
         private bool PrepareWingmanOffers()
         {
             wingmanOffers.Clear();
+            // The ship being flown is never offered as its own wingman.
+            var flownId = ship != null && ship.definition != null ? ship.definition.id : null;
             var candidates = new System.Collections.Generic.List<ShipDefinition>();
             for (var i = 0; i < config.ships.Count; i++)
             {
-                var ship = config.ships[i];
-                if (!IsWingmanEligible(ship) || wing.Contains(ship.id)) continue;
-                candidates.Add(ship);
+                var candidate = config.ships[i];
+                if (!IsWingmanEligible(candidate) || candidate.id == flownId || wing.Contains(candidate.id)) continue;
+                candidates.Add(candidate);
             }
-            // Every eligible ship already flies with us: repeats are allowed then.
+            // Every eligible ship already flies with us: repeats are allowed then
+            // (still never the flown ship).
             if (candidates.Count == 0)
             {
                 for (var i = 0; i < config.ships.Count; i++)
-                    if (IsWingmanEligible(config.ships[i])) candidates.Add(config.ships[i]);
+                {
+                    var candidate = config.ships[i];
+                    if (IsWingmanEligible(candidate) && candidate.id != flownId) candidates.Add(candidate);
+                }
             }
             candidates.Shuffle();
             for (var i = 0; i < candidates.Count && wingmanOffers.Count < CardSystem.ChoiceCount; i++)

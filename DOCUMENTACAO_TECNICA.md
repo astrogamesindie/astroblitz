@@ -43,6 +43,8 @@ O modo não é salvo entre sessões (igual ao comportamento anterior do Infinito
   1. escolher uma de até 3 naves oferecidas, sorteadas entre as naves
      elegíveis (`RunController.IsWingmanEligible`) sem repetir as que já estão
      na ala. Se todas as elegíveis já estiverem, repetições são permitidas.
+     **A nave pilotada (`ship.definition`, hoje a Vanguarda-7) nunca é
+     oferecida como aliada dela mesma**, nem no caso de repetição.
      **As naves de Natal (`noel`, `arvore`, `neve`) nunca são oferecidas**,
      porque ainda não estão prontas. A regra usa
      `ShipUnlocks.IsAvailableForAcquisition`, a mesma que as tira da loja.
@@ -64,7 +66,9 @@ O modo não é salvo entre sessões (igual ao comportamento anterior do Infinito
 ### Naves aliadas (`Combat/SquadronWing.cs`)
 
 - Criado pelo `RunController.BeginRun` no modo Esquadrão e destruído no
-  `TearDown`.
+  `TearDown`. Fica como filho direto do `CombatWorld`, **não** em
+  `CombatWorld.effectRoot` (pasta `AbilityObjects`), porque `CombatWorld.ClearAll`
+  esvazia essa pasta depois de cada chefe.
 - Cada aliada fica parada num vértice de um triângulo equilátero centrado na
   nave: a 1,5 unidade dela (`SquadronWing.SlotRadius`), nos ângulos 90°, 210°
   e 330° (`SlotOffset`). Não recebe dano e não colide.
@@ -206,9 +210,156 @@ O modo não é salvo entre sessões (igual ao comportamento anterior do Infinito
   `HangarSelectedScale`) e o selo "SELECIONADA/BLOQUEADA" acima dele caibam na
   altura do carrossel, com 30 unidades de margem. A escala de repouso fica em
   `hangarCardScale`, e a animação de seleção em `RefreshSelectedShip` a
-  respeita. O retrato continua com o encaixe próprio (`FitHangarCard`).
+  respeita.
+- **Retrato** (`FitHangarCard`): o card cresce com a tela (entre 1,25× e
+  1,7×) e fica **centralizado** no espaço entre o título e o banner, contando o
+  selo acima dele. As setas ficam na **altura do centro do card**. Antes, o card
+  descia 35% da sobra de altura e as setas ficavam na metade de baixo dele.
+
+## HUD da run em retrato (`UI/GameUI.Hud.cs`)
+
+- **Linha de cima:** o painel de vida/XP fica à esquerda, com 420 de largura
+  (`HullPanelWidth`; em paisagem continua com 600). A bandeja de melhorias
+  fica ao lado dele, até a coluna de pausa e velocidade, e cresce para baixo.
+  Antes, a bandeja ficava no canto inferior esquerdo.
+- **Nível da nave:** um selo hexagonal com o número (`LevelBadge`, cujo texto é
+  o `xpLabel`), à esquerda da barra de XP. No nível máximo, o número fica
+  dourado.
+- **Barra de XP:** sem texto dentro; antes mostrava "NAVE NV 10 · 4 / 163 XP".
+  Vale nas duas orientações.
+- **Trilha de ondas:** continua na linha y = −204 e só desce quando a bandeja
+  de melhorias passa dessa altura (`PositionWaveRow`). O placar "PONTOS"
+  acompanha a trilha, 112 abaixo dela.
+- O HUD é "assado" na cena. `GameUI.LayoutVersion` passou para 36, então uma
+  cena assada antes é reconstruída em tempo de execução até ser assada de
+  novo (Tools > AstroCrawler > Reassar interface).
+
+## Página de modos em retrato (`UI/GameUI.Modes.cs`)
+
+- `FitModesCards` empilha os 3 cards abaixo do botão voltar e do título
+  (reserva de 200 no topo) e os reduz se a página for baixa demais, por causa
+  do banner. É chamado ao atualizar a página e quando o banner muda a
+  altura. A escala de repouso fica em `modesCardScale`, que a animação de
+  seleção e o `ButtonFeedback` respeitam.
+- As linhas de status não mostram mais o nome da nave: a Campanha mostra
+  "0 / 10 NÍVEIS CONCLUÍDOS", e o Infinito e o Esquadrão mostram só
+  "RECORDE …".
 
 ## Histórico
+
+### 08/12/2026 — Retrato: JOGAR das fases, hangar, HUD e página de modos
+
+- **Pedidos do usuário (prints em retrato):**
+  1. o botão JOGAR da página de fases tinha uma "mancha" de brilho parada na
+     borda esquerda;
+  2. no hangar, os cards estavam baixos demais e as setas não estavam
+     alinhadas com o centro do card;
+  3. no HUD, as melhorias deviam ir para cima, com as barras de vida e XP
+     menores, a barra de XP sem texto e o nível como ícone;
+  4. na página de modos, tirar o nome da nave de cada card e impedir que os
+     cards fiquem por cima do botão voltar.
+- **Causas e alterações:**
+  1. `UIFactory.AddShine` calculava o percurso pelo `sizeDelta.x`, que é
+     negativo num botão esticado entre âncoras (o JOGAR da página de fases em
+     retrato), e o brilho nunca saía da borda. Agora mede `button.rect` a
+     cada quadro.
+  2. `FitHangarCard` centraliza o card e põe as setas no centro dele (ver a
+     seção do hangar). Saíram `HangarSpareBelowShare` e
+     `CarouselArrowYPortrait`.
+  3. Ver a seção "HUD da run em retrato".
+  4. Ver a seção "Página de modos em retrato". Os cards tinham posição fixa
+     pensada para a tela cheia; com o banner, o de cima subia sobre o botão
+     voltar.
+- **Arquivos:** `Assets/AstroCrawler/Scripts/UI/UIFactory.cs`,
+  `UI/GameUI.Hangar.cs`, `UI/GameUI.Hud.cs`, `UI/GameUI.Modes.cs`,
+  `UI/GameUI.Ads.cs` (chama `FitModesCards` quando o banner muda) e
+  `UI/GameUI.cs` (`LayoutVersion` 35 → 36). A cena não foi assada de novo.
+- **Validação executada:**
+  - compilação com o Roslyn do Unity e recompilação no editor, sem erros;
+  - Play Mode em 9:16 com banner de teste (o console confirmou a reconstrução
+    do HUD pela nova `LayoutVersion`):
+    - **Modos:** os cards começam abaixo do voltar, e as linhas mostram só
+      progresso e recorde (`print_modos_retrato.jpg`);
+    - **Fases:** sem a mancha parada no JOGAR (`print_fases_jogar.jpg`). O
+      brilho passando não foi capturado: ele dura 0,75 s a cada 4 s;
+    - **Hangar:** card centralizado e setas no centro dele
+      (`print_hangar_retrato_centro.jpg`);
+    - **HUD (Esquadrão, nível 1–2):** painel estreito, selo "1", barra de XP
+      só azul e bandeja de melhorias no topo, ao lado do painel
+      (`print_hud_retrato.jpg`, `print_hud_retrato_topo.jpg`).
+- **Não verificado:**
+  - a bandeja com 2 linhas de ícones empurrando a trilha de ondas para baixo
+    (o teste parou no nível 2 porque outro app ficou na frente do Unity);
+  - o HUD em paisagem com o selo de nível;
+  - aparelho real.
+- **Pendências:** assar a cena de novo (Tools > AstroCrawler > Reassar
+  interface) para o jogo não reconstruir o HUD na abertura.
+
+### 08/12/2026 — Esquadrão: aliadas sumiam depois de cada chefe
+
+- **Problema (relato do usuário):** as naves aliadas sumiam em alguns
+  momentos. O `SquadronWing` era criado por `AbilitySpawner.Create`, que o
+  colocava em `CombatWorld.effectRoot`, a pasta das habilidades temporárias.
+  Ao derrotar um chefe, `WaveController` chama `CombatWorld.ClearAll`, que
+  destrói tudo nessa pasta. No Esquadrão, o chefe vem a cada 5 ondas
+  (`StageCatalog`, `slot == 4`). Com isso:
+  - as aliadas sumiam pelo resto da run;
+  - os botões das habilidades delas continuavam (ficam na `PlayerShip`);
+  - as escolhas de aliada paravam, porque `wing` virava nulo.
+
+  O `AbilitySpawner` também tocava o som de habilidade de área ao criar a
+  ala.
+- **Alteração:** `SquadronWing.Create` cria o próprio objeto como filho direto
+  do `CombatWorld`. A limpeza entre ondas não o alcança, e o `TearDown`
+  continua destruindo-o no fim da run.
+- **Arquivos:** `Assets/AstroCrawler/Scripts/Combat/SquadronWing.cs`.
+- **Validação executada:**
+  - compilação com o Roslyn do Unity e recompilação no editor, sem erros;
+  - conferido no código que `ClearAll` só esvazia `effectRoot` e que nada mais
+    apaga filhos do `CombatWorld`.
+
+  **Não** verificado em jogo: o teste no Play Mode parou no nível 2, antes do
+  primeiro chefe, porque outro app ficou na frente do Unity.
+- **Pendências:**
+  - jogar uma run do Esquadrão até depois do chefe da onda 5 e conferir que
+    as aliadas continuam lá;
+  - a aliada da posição de cima ainda fica alguns segundos atrás dos avisos
+    "ONDA N" / "ONDA N LIMPA" (questão de layout, não corrigida).
+
+### 08/12/2026 — Esquadrão: cards de aliada crescendo e nave principal oferecida
+
+- **Problemas (print do usuário, retrato):**
+  1. Na escolha de nave aliada, alguns cards ficavam grandes e se
+     sobrepunham. Em retrato, `RefreshWingmanOffers` reduz os cards (cerca de
+     0,75) para caberem lado a lado. Mas o `ButtonFeedback` de cada botão
+     guardava a escala da construção (1) e, ao passar o mouse, tocar ou
+     soltar, animava o card de volta para 1.
+  2. A nave principal podia aparecer como opção de aliada. O sorteio só
+     excluía as naves já na ala.
+- **Alteração:**
+  - `ButtonFeedback.SetBaseScale`: novo método para o dono de um botão
+    informar a escala de repouso. `RefreshWingmanOffers` passa a escala
+    reduzida, e as animações de toque e de mouse passam a girar em torno
+    dela.
+  - `RunController.PrepareWingmanOffers` exclui a nave pilotada também no
+    caso de reserva (quando todas as elegíveis já estão na ala).
+- **Arquivos:** `Assets/AstroCrawler/Scripts/UI/ButtonFeedback.cs`,
+  `Assets/AstroCrawler/Scripts/UI/GameUI.Squadron.cs` e
+  `Assets/AstroCrawler/Scripts/Game/RunController.cs`.
+- **Validação executada:**
+  - compilação com o Roslyn do Unity (`.rsp` atual do editor) e recompilação
+    no editor, sem erros;
+  - Play Mode em 9:16 (retrato), numa run do Esquadrão até o nível 3:
+    - as ofertas foram Aurora Médica, Bastião Aegis e Orion, sem a
+      Vanguarda-7;
+    - passar o mouse pelos 3 cards deu só o leve aumento de foco (1,04× da
+      escala reduzida), sem sobreposição;
+    - tocar no Bastião abriu "ESCOLHA A POSIÇÃO", e "TROCAR NAVE" voltou com
+      os 3 cards do mesmo tamanho (`print_esquadrao_ofertas_retrato.jpg`).
+
+  A exclusão da nave principal foi verificada numa única oferta; o sorteio
+  é aleatório, e a garantia vem do filtro no código.
+- **Pendências:** conferir em aparelho real (toque).
 
 ### 26/11/2026 — Hangar: centralização e cards cortados
 

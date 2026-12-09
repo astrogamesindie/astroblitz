@@ -86,6 +86,43 @@ namespace AstroCrawler
             modesPage.gameObject.SetActive(false);
         }
 
+        // Portrait: the cards stack under the back button and the title, and
+        // shrink when the page is too short (the banner footer takes its
+        // bottom). At their fixed places the top card ran over the back button.
+        private const float ModesTopReserve = 32f + UIFactory.Touch + 24f;
+        private const float ModesBottomMargin = 24f;
+        private const float ModesCardGap = 20f;
+        /// <summary>The mode cards' rest scale (FitModesCards); the selection pop works around it.</summary>
+        private float modesCardScale = 1f;
+
+        /// <summary>Portrait: stacks the three mode cards in the room the page has.</summary>
+        private void FitModesCards()
+        {
+            if (!UIFactory.Portrait || modesPage == null) return;
+            var cards = new[] { campaignCard, endlessCard, squadronCard };
+            if (cards[0] == null) return;
+            var room = modesPage.rect.height;
+            if (room <= 0f) return;
+            var cardHeight = cards[0].sizeDelta.y;
+            var needed = cards.Length * cardHeight + (cards.Length - 1) * ModesCardGap;
+            var available = room - ModesTopReserve - ModesBottomMargin;
+            var scale = Mathf.Clamp(available / needed, 0.5f, 1f);
+            modesCardScale = scale;
+            // Centred in the room under the reserve, from the top down.
+            var top = room * 0.5f - ModesTopReserve - Mathf.Max(0f, available - needed * scale) * 0.5f;
+            for (var i = 0; i < cards.Length; i++)
+            {
+                var card = cards[i];
+                if (card == null) continue;
+                LeanTween.cancel(card.gameObject, false, TweenAction.SCALE);
+                card.localScale = Vector3.one * scale;
+                var feedback = card.GetComponent<ButtonFeedback>();
+                if (feedback != null) feedback.SetBaseScale(Vector3.one * scale);
+                var centre = top - (i + 0.5f) * cardHeight * scale - i * ModesCardGap * scale;
+                card.anchoredPosition = new Vector2(card.anchoredPosition.x, centre);
+            }
+        }
+
         private RectTransform BuildModeCard(string name, Color accent, Sprite icon, Vector2 size, Vector2 at,
             out TrueShadow glow, UnityEngine.Events.UnityAction select, UnityEngine.Events.UnityAction play,
             UnityEngine.Events.UnityAction secondary)
@@ -247,14 +284,15 @@ namespace AstroCrawler
             if (modesPage == null) return;
             SetLabel(modesPage, "Title", L("MODOS DE JOGO", "GAME MODES", "MODOS DE JUEGO"));
 
-            var ship = config.GetShip(selectedShipId);
-            var shipName = ship != null ? GameLocalization.Content(ship.name).ToUpperInvariant() : "";
+            FitModesCards();
+            // The status lines no longer start with the ship's name (the
+            // campaign's progress and the records speak for themselves).
             RefreshModeCard(campaignCard, campaignGlow, CampaignAccent, true, !run.isInfinite,
                 L("CAMPANHA", "CAMPAIGN", "CAMPAÑA"),
                 L("10 níveis, cada um termina com um chefe. Cada nave tem o próprio progresso.",
                     "10 levels, each ending with a boss. Every ship has its own progress.",
                     "10 niveles, cada uno termina con un jefe. Cada nave tiene su propio progreso."),
-                shipName + "   ·   " + StageProgress.ClearedCount(selectedShipId) + " / " + StageCatalog.Count +
+                StageProgress.ClearedCount(selectedShipId) + " / " + StageCatalog.Count +
                     L(" NÍVEIS CONCLUÍDOS", " LEVELS CLEARED", " NIVELES COMPLETADOS"),
                 L("NÍVEIS", "LEVELS", "NIVELES"));
 
@@ -265,8 +303,6 @@ namespace AstroCrawler
                 EndlessScore.Best > 0 ? L("RECORDE ", "BEST ", "RÉCORD ") + EndlessScore.Format(EndlessScore.Best) : "",
                 L("RANKING", "RANKING", "RANKING"));
 
-            var standard = config.GetShip(ShipUnlocks.FreeShipId);
-            var standardName = standard != null ? GameLocalization.Content(standard.name).ToUpperInvariant() : "";
             RefreshModeCard(squadronCard, squadronGlow, SquadronAccent, true, run.isSquadron,
                 RunController.SquadronName,
                 string.Format(L(
@@ -274,9 +310,9 @@ namespace AstroCrawler
                     "Fly the standard ship. Every {0} levels, trade the upgrade for an allied ship (up to {1}, in a triangle).",
                     "Vuela con la nave estándar. Cada {0} niveles, cambia la mejora por una nave aliada (hasta {1}, en triángulo)."),
                     RunController.SquadronPickEvery, SquadronWing.SlotCount),
-                standardName + (RunController.SquadronBest > 0
-                    ? "   ·   " + L("RECORDE ", "BEST ", "RÉCORD ") + EndlessScore.Format(RunController.SquadronBest)
-                    : ""),
+                RunController.SquadronBest > 0
+                    ? L("RECORDE ", "BEST ", "RÉCORD ") + EndlessScore.Format(RunController.SquadronBest)
+                    : "",
                 "");
         }
 
@@ -301,7 +337,7 @@ namespace AstroCrawler
             if (glyph != null) glyph.GetComponent<Image>().color = unlocked ? accent : WithAlpha(Palette.Fosforo, 0.45f);
             UIFactory.FadeGlow(glow, WithAlpha(accent, selected ? SelectedGlow : 0f), 0.25f);
             LeanTween.cancel(card.gameObject, false, TweenAction.SCALE);
-            LeanTween.scale(card.gameObject, Vector3.one * (selected ? 1.02f : 1f), 0.22f)
+            LeanTween.scale(card.gameObject, Vector3.one * modesCardScale * (selected ? 1.02f : 1f), 0.22f)
                 .setEase(LeanTweenType.easeOutBack).setIgnoreTimeScale(true);
 
             SetLabel(card, "Name", name);

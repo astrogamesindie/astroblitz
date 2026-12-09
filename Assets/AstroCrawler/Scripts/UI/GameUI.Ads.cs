@@ -256,8 +256,10 @@ namespace AstroCrawler
                 ReserveFooter(settingsPage, units);
                 ReserveFooter(modesPage, units);
                 ReserveFooter(rankingPage, units);
-                // The hangar card is sized to the page height, which just changed.
+                // The hangar card and the mode cards are sized to the page
+                // height, which just changed.
                 FitHangarCard();
+                FitModesCards();
             }
         }
     }

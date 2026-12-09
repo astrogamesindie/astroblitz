@@ -43,7 +43,15 @@ namespace AstroCrawler
 
         public static SquadronWing Create(CombatWorld world, EffectRunner effects)
         {
-            var wing = AbilitySpawner.Create<SquadronWing>(null, "SquadronWing", Arena.ShipPosition);
+            // Not through AbilitySpawner: that parents to CombatWorld.effectRoot,
+            // which CombatWorld.ClearAll empties after every boss, and the wing
+            // vanished for the rest of the run (its specials stayed, its picks
+            // stopped). Under the world itself it lives until
+            // RunController.TearDown destroys it.
+            var go = new GameObject("SquadronWing");
+            if (world != null) go.transform.SetParent(world.transform, false);
+            go.transform.position = Arena.ShipPosition;
+            var wing = go.AddComponent<SquadronWing>();
             wing.world = world;
             wing.effects = effects;
             return wing;

@@ -256,6 +256,8 @@ namespace AstroCrawler
                 var rect = button.GetComponent<RectTransform>();
                 rect.anchoredPosition = new Vector2((i - (offers.Count - 1) * 0.5f) * step, 0f);
                 rect.localScale = Vector3.one * scale;
+                var feedback = button.GetComponent<ButtonFeedback>();
+                if (feedback != null) feedback.SetBaseScale(Vector3.one * scale);
                 button.interactable = true;
 
                 var tint = ArtLibrary.ShipTint(ship.id, SpriteFactory.ParseColor(ship.tint));

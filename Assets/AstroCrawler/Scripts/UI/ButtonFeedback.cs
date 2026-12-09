@@ -36,6 +36,17 @@ namespace AstroCrawler
             }
         }
 
+        /// <summary>
+        /// For buttons their owner scales after building them (the Squadron
+        /// offer cards shrink to fit portrait): the press and hover responses
+        /// work around this scale instead of the one the button was built at,
+        /// which grew the cards back to full size over their neighbours.
+        /// </summary>
+        public void SetBaseScale(Vector3 scale)
+        {
+            baseScale = scale;
+        }
+
         private bool Interactable
         {
             get { return selectable == null || selectable.IsInteractable(); }
