@@ -130,7 +130,7 @@ namespace AstroCrawler
             }
 
             // Slender pink diamond darts, unlike the orange homing missile sprite.
-            projectile.body.sprite = radialMissile ? SpriteFactory.Polygon(4) : ArtLibrary.Bullet;
+            projectile.body.sprite = radialMissile ? SpriteFactory.Polygon(4, 45f) : ArtLibrary.Bullet;
             var tint = tintOverride ?? (radialMissile ? new Color(1f, 0.45f, 0.8f) :
                 blastDamage > 0f ? new Color(1f, 0.65f, 0.1f) :
                 piercing ? new Color(1f, 0.85f, 0.35f) : new Color(0.75f, 0.95f, 1f));
@@ -208,7 +208,7 @@ namespace AstroCrawler
             {
                 case ShotShape.Tracer: sprite = ArtLibrary.Bullet; shape = new Vector3(0.5f, 2.1f, 1f); break;
                 case ShotShape.Hex: sprite = SpriteFactory.Polygon(6); shape = new Vector3(1f, 1f, 1f); break;
-                case ShotShape.Diamond: sprite = SpriteFactory.Polygon(4); shape = new Vector3(0.55f, 1.8f, 1f); break;
+                case ShotShape.Diamond: sprite = SpriteFactory.Polygon(4, 45f); shape = new Vector3(0.55f, 1.8f, 1f); break;
                 case ShotShape.Orb: sprite = ArtLibrary.SoftCircle; shape = new Vector3(1.15f, 1.15f, 1f); break;
                 case ShotShape.Shell: sprite = SpriteFactory.Disc(0.25f); shape = new Vector3(1f, 1.25f, 1f); break;
                 default: sprite = ArtLibrary.Bullet; shape = Vector3.one; break;

@@ -256,7 +256,8 @@ namespace AstroCrawler
             LeanTween.cancel(body.gameObject, false, TweenAction.SCALE);
             body.transform.localScale = Vector3.one * (bodyScale * 0.86f);
             LeanTween.scale(body.gameObject, Vector3.one * bodyScale, 0.3f).setEase(LeanTweenType.easeOutBack);
-            if (orb != null) Sfx.Play(Sound.MissileLaunch);
+            // Its own sound: this used to be the player's missile launch.
+            if (orb != null) Sfx.Play(Sound.BossShot);
         }
 
         /// <summary>Reinforcements: half warp out of the core, half arrive from the edge as before.</summary>

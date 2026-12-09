@@ -372,6 +372,76 @@ e 2), **mantendo o calendário de boas-vindas de 5 dias**.
 - Bônus de 200 créditos pelo login: o login baixa o progresso da nuvem, que
   pode sobrescrever os créditos locais; precisa de desenho próprio.
 
+## Áudio (`Audio/SoundDirector.cs`, `Data/SoundLibrary.cs`, `Editor/AstroCrawlerSoundBuilder.cs`)
+
+- Cada momento sonoro é um valor do enum `Sound`. Valores novos entram **no
+  fim** do enum: o `SoundLibrary.asset` guarda o número, e inserir no meio
+  troca os sons de todos os cues salvos.
+- A mixagem (clipe, camada, volume, cooldown, variação e tom base) fica na
+  tabela de `AstroCrawlerSoundBuilder`. O menu **Tools > AstroCrawler >
+  Gerar SoundLibrary** reescreve o asset a partir dela; ajustes feitos só no
+  inspector se perdem na próxima geração.
+- `Cue.pitch` é o tom base do clipe (1 = como foi gravado).
+- **Direção (08/12/2026):** fora do combate (menu, hangar, lojas,
+  recompensas, pausa, contagem de créditos) a linguagem é "cozy"; o combate
+  mantém a linguagem própria, mais dura.
+- API de chamada (`Sfx`):
+  - `Play(sound)`: como gravado, com a variação aleatória do cue;
+  - `PlayStep(sound, passo, atraso)`: afinado num passo da escala
+    pentatônica maior (0 = como gravado, 3 = quinta, 5 = oitava), sem
+    variação aleatória; o atraso usa tempo real (funciona com o jogo pausado);
+  - `PlayStreak(sound)`: repetições com menos de 1,2 s entre si sobem um
+    passo, até o passo 4; uma pausa volta ao passo 0. A variante
+    `PlayStreak(sound, janela, topo, porPasso)` deixa a chamada escolher a
+    janela, o passo máximo e quantas repetições valem um passo. Uma
+    repetição barrada pelo cooldown não conta;
+  - `PlayAtPitch(sound, tom)`: tom livre (1 = como gravado), para sons que
+    acompanham um valor contínuo e não uma escala;
+  - `PlayReward()`: gesto de "receber" — `Sound.Reward` e, 0,13 s depois, o
+    mesmo som uma quinta acima. Gastar é uma nota (`Purchase`); receber são
+    duas.
+- Onde cada recurso é usado fora do combate:
+
+  | Momento | Som |
+  |---|---|
+  | Compra de melhoria no hangar | `PlayStreak(Purchase)` |
+  | Comprar nave ou carta do deck base com créditos | `Purchase` |
+  | Prêmio diário, calendário, vídeo de créditos, notas de versão, Starter Pack, nave comprada na loja | `PlayReward()` |
+  | Revelação de carta (hangar, deck base, calendário) | 3 batidas `Select` (kalimba) nos passos 0, 2 e 3; a virada é `CardRevealed` |
+  | Moedas chegando ao contador (`CoinBurst`) | `CoinLanded` (`Click_Scoop_Up`, o antigo clique de `Select`) subindo do passo 0 ao 4 conforme a contagem; a última moeda toca `Reward`. Mantido a pedido do usuário |
+  | Internet de volta (`ConnectivityGuard`) | `Confirm` (neutro, não é recompensa) |
+  | Negado | `Cozy_Denied`: duas notas graves de madeira descendo (antes `Glitch_16`) |
+
+- **Botões (`Tap`, `Back`, `Navigate`, `Toggle`, `Select`, `Denied`) e
+  iniciar fase (`Play`):** sons sintetizados por `Tools/audio/synth_cozy_ui.py`
+  em `Assets/AstroCrawler/Audio/UI/Cozy/`, todos em notas da pentatônica de
+  Sol maior, o tom da música do menu (estimado por croma: Sol 44 %, Si 18 %,
+  Ré 10 %). Madeira nos toques do dia a dia; kalimba em `Select` (Sol
+  agudo, G5) e `Play` (arpejo Sol–Si–Ré–Sol sobre um acorde suave). Os arquivos
+  são ~12 dB mais altos que os cliques antigos, por isso os volumes baixos
+  na tabela. Importação própria: PCM, `DecompressOnLoad` (ADPCM chia sob
+  tons puros). Para mudar um som, editar o script, rodar
+  `python Tools/audio/synth_cozy_ui.py <pasta de prévias> Assets/AstroCrawler/Audio/UI/Cozy`
+  e regerar a SoundLibrary.
+- A música do menu foi mantida (decisão do usuário, 08/12/2026).
+- A escolha de cartas durante a run continua com `UpgradeChosen`.
+- `Cue.keepTail`: o som protege a própria cauda (até 3,5 s). O rodízio das
+  12 vozes pula as vozes protegidas; se todas estiverem protegidas, corta a
+  mais antiga mesmo assim. Ligado em `BossIncoming`, `BossDown`, `Victory`,
+  `Defeat` e `LevelUp`.
+- **Combate (direção "satisfatório com impacto"):** glitch só para o que
+  machuca ou ameaça a nave. O canhão continua **sem som de propósito**: atira
+  a run inteira e seria o primeiro som a cansar.
+
+  | Momento | Som |
+  |---|---|
+  | Abate (`CombatWorld`) | `Tone1A_Double` (antes `Glitch_13`) via `PlayStreak(EnemyDown, 0,8 s, topo 5, 3 abates por passo)`: sobe um passo a cada 3 abates seguidos, até a oitava; 0,8 s sem abate volta ao início |
+  | Orbe de XP coletado (`RunController.AddXp`) | `XpPickup` (`High_Click_1`, volume 0,12) com tom de 0,9 a 1,5 conforme a barra de XP |
+  | Subida de nível (`RunController.AddXp`) | `LevelUp`: `Tone1A_OctaveUp` uma quinta acima com camada `Reverse_Ring_2`, no lugar do tique de XP |
+  | Nave atingida | `Glitch_13` (antes `Glitch_5`, o clipe mais áspero) |
+  | Orbe disparado pelo chefe (`Enemy.Boss`) | `BossShot`: `Glitch_14` com tom 0,85 (antes o `MissileLaunch` do jogador) |
+  | Carta Mira (`EffectRunner.Arsenal`) | `TargetMarked`: `Ring_Pitched_Down` com tom 1,5 (antes o `Select` do menu) |
+
 ## Histórico
 
 ### 08/12/2026 — FTUE: partida tutorial e apresentação do menu
@@ -422,6 +492,139 @@ e 2), **mantendo o calendário de boas-vindas de 5 dias**.
   - acompanhar quantas trocas por anúncio os jogadores fazem, para decidir se
     vale um limite por escolha;
   - assar a cena de novo (Tools > AstroCrawler > Reassar interface).
+
+### 08/12/2026 — Botões e iniciar fase com sons sintetizados no tom da música
+
+- **Alteração:** `Tap`, `Back`, `Navigate`, `Toggle`, `Select`, `Denied` e
+  `Play` passam a usar 7 sons novos (`Audio/UI/Cozy/Cozy_*.wav`), gerados
+  pelo script novo `Tools/audio/synth_cozy_ui.py`; novo valor `CoinLanded`
+  no fim do enum `Sound`, usado pelo `CoinBurst` com o clique antigo, para a
+  contagem de moedas não mudar; importação PCM para a pasta `Cozy`.
+- **Motivo:** pedido do usuário: manter a música, trocar o som dos botões e
+  o de iniciar fase. O usuário ouviu três prévias (kalimba, madeira, misto) e
+  escolheu "misto"; pediu também para manter o som das moedas.
+- **Arquivos:** novos `Tools/audio/synth_cozy_ui.py` e
+  `Assets/AstroCrawler/Audio/UI/Cozy/Cozy_{Tap,Back,Navigate,Toggle,Select,Denied,Play}.wav`
+  (+ `.meta` gerados pela Unity); alterados
+  `Assets/AstroCrawler/Editor/AstroCrawlerSoundBuilder.cs`,
+  `Assets/AstroCrawler/Scripts/Audio/SoundDirector.cs`,
+  `Assets/AstroCrawler/Scripts/UI/CoinBurst.cs`,
+  `Assets/AstroCrawler/Database/SoundLibrary.asset` (regerado), este
+  documento. Cópia dos originais em `_Archive/SomBotoes_2026-12-08/`.
+- **Validação executada:** os 7 arquivos do jogo são idênticos, byte a byte,
+  aos que o usuário ouviu nas prévias; medição com ffmpeg: centroide
+  espectral ~0,9–1,4 kHz e planura ~0,1 (antes ~4,9 kHz e ~0,5 no `Tap`).
+  Na Unity (6000.3.14f1, via MCP, fora do Play Mode): recompilação sem erros
+  nem avisos; **Gerar SoundLibrary** com 34 sons; leitura do asset: os 7
+  cues apontam para `UI/Cozy/` com os volumes da tabela, importados como PCM
+  mono `DecompressOnLoad` (a Unity otimizou `Cozy_Select` e `Cozy_Play` para
+  ~26 kHz, acima do que esses sons contêm); `CoinLanded` continua no
+  `Click_Scoop_Up`. Nenhum outro `.meta` de áudio mudou. **Não** ouvido no
+  jogo nem testado em Play Mode ou aparelho.
+- **Pendências:** ouvir no aparelho com a música por baixo e ajustar os
+  volumes (0,12–0,35) se algum som sobressair ou sumir; o warp (logo após
+  JOGAR) continua com `AreaAbility`; `Hover` (só mouse) continua com o
+  clique antigo.
+
+### 08/12/2026 — Áudio do combate: abate, XP, subida de nível, chefe (só código e clipes existentes)
+
+- **Alteração:**
+  - `SoundDirector`: variante de `PlayStreak` com janela/topo/passo
+    configuráveis (a sequência agora conta repetições), `PlayAtPitch`,
+    proteção de cauda por voz (`keepTail`) e 4 sons novos no fim do enum
+    (`XpPickup`, `LevelUp`, `BossShot`, `TargetMarked`);
+  - `SoundLibrary.Cue.keepTail`;
+  - tabela do `AstroCrawlerSoundBuilder`: ver a tabela "Combate" na seção
+    "Áudio";
+  - `CombatWorld`: abate com sequência crescente; `RunController.AddXp`:
+    tique de XP e batida de subida de nível; `Enemy.Boss`: `BossShot`;
+    `EffectRunner.Arsenal` (Mira): `TargetMarked`.
+- **Motivo:** pedido do usuário de seguir para o combate. Achados da análise:
+  abate e dano usavam a mesma família (glitch); tiro, acerto, coleta de XP e
+  subida de nível eram mudos (`onLevelUp` não tinha ouvinte); o ataque do
+  chefe tocava o som do míssil do jogador; a Mira tocava um clique de menu;
+  e os abates em sequência podiam cortar o impacto de 3 s do chefe.
+- **Arquivos (em `Assets/AstroCrawler/`):** `Scripts/Audio/SoundDirector.cs`,
+  `Scripts/Data/SoundLibrary.cs`, `Editor/AstroCrawlerSoundBuilder.cs`,
+  `Database/SoundLibrary.asset` (regerado), `Scripts/Combat/CombatWorld.cs`,
+  `Scripts/Combat/Enemy.Boss.cs`, `Scripts/Combat/EffectRunner.Arsenal.cs`,
+  `Scripts/Game/RunController.cs`; este documento. Cópia dos originais em
+  `_Archive/SomCombate_2026-12-08/`. Nenhum arquivo de áudio editado
+  (`Reservado/Tone1A_Double.wav` passou a ser usado).
+- **Validação executada (Unity 6000.3.14f1, via MCP, fora do Play Mode):**
+  - recompilação sem erros nem avisos; **Gerar SoundLibrary**: "33 sons,
+    ligada ao GameDatabase", nenhum clipe faltando; só o asset mudou;
+  - teste com um `SoundDirector` temporário e cooldowns zerados: 18 abates
+    seguidos tocaram 1,00 ×3 → 1,12 ×3 → 1,26 ×3 → 1,50 ×3 → 1,68 ×3 → 2,00
+    ×3; `BossDown` seguido de 20 abates continuou tocando (cauda protegida);
+    `XpPickup` em 1,20 tocou em 1,20; `LevelUp` saiu em 1,498 nas duas
+    camadas;
+  - **não** verificado: escuta, Play Mode, aparelho, densidade real de
+    abates por segundo e se o tom do abate cansa numa onda longa.
+- **Pendências:**
+  - ouvir uma onda cheia e o chefe; se o abate tonal cansar, subir
+    `KillsPerStep` ou o cooldown (0,07 s) em `CombatWorld`/tabela;
+  - o tique de XP e o abate podem soar juntos o tempo todo nas ondas
+    grandes; o volume do tique (0,12) é o primeiro ajuste a testar;
+  - `High_Click_1` também é o `Hover` (só com mouse); no PC os dois soam
+    iguais;
+  - fora do alcance do código: som de acerto/crítico, música própria do
+    chefe e do combate (hoje o mesmo loop de 37 s do menu).
+
+### 08/12/2026 — Áudio cozy fora do combate (só código e clipes existentes)
+
+- **Alteração:**
+  - `SoundDirector`: tom por passo de escala (`PlayStep`), sequência
+    crescente (`PlayStreak`), gesto de recompensa (`PlayReward`), sons
+    agendados em tempo real, e 3 sons novos no fim do enum (`Confirm`,
+    `Reward`, `CardRevealed`);
+  - `SoundLibrary.Cue`: campo `pitch` (tom base);
+  - tabela do `AstroCrawlerSoundBuilder`: `Denied` trocado de `Glitch_16`
+    para `Click_Pitched_Down` com tom 0,75; `Defeat` sem a camada
+    `Glitch_14`; cues novos `Confirm` (`Tone1C_FifthUp`), `Reward`
+    (`Tone1B_OctaveUp` + `Ring_Pitched_Up`) e `CardRevealed`
+    (`Tone1B_MajorTriadUp` + `Tone1B_OctaveUp`);
+  - chamadas trocadas nas telas listadas na seção "Áudio".
+- **Motivo:** pedido do usuário de uma identidade sonora cozy só fora do
+  combate, começando pelo que dá para fazer sem sons novos. Antes, um único
+  som (`Purchase`) servia a ~10 situações diferentes (gastar, receber e até a
+  internet voltar), o "negado" era um glitch, as moedas e as batidas da
+  revelação de carta repetiam o mesmo som enquanto o visual crescia, e a
+  virada de carta do hangar era igual à escolha de carta em combate.
+- **Arquivos (em `Assets/AstroCrawler/`):** `Scripts/Audio/SoundDirector.cs`,
+  `Scripts/Data/SoundLibrary.cs`, `Editor/AstroCrawlerSoundBuilder.cs`,
+  `Database/SoundLibrary.asset` (regerado), `Scripts/UI/CoinBurst.cs`,
+  `Scripts/UI/GameUI.UpgradeJuice.cs`, `GameUI.Upgrades.cs`,
+  `GameUI.Rewards.cs`, `GameUI.Ads.cs`, `GameUI.ReleaseNotes.cs`,
+  `GameUI.Welcome.cs`, `GameUI.Starter.cs`, `GameUI.ShipStore.cs`,
+  `Scripts/Game/ConnectivityGuard.cs`; este documento. Cópia dos originais em
+  `_Archive/SomCozy_2026-12-08/`. Nenhuma cena ou prefab alterado; nenhum
+  arquivo de áudio editado.
+- **Validação executada (Unity 6000.3.14f1, via MCP, fora do Play Mode):**
+  - recompilação do projeto sem erros nem avisos no console;
+  - **Gerar SoundLibrary**: "29 sons, ligada ao GameDatabase", nenhum clipe
+    faltando; só o `SoundLibrary.asset` mudou (nenhum `.meta` de áudio);
+  - leitura do asset: `Denied` = `Click_Pitched_Down` com tom 0,75, `Defeat`
+    sem camada, `Confirm`/`Reward`/`CardRevealed` com os clipes acima;
+  - teste com um `SoundDirector` temporário: `StepRatio` 0–6 = 1,000 /
+    1,122 / 1,260 / 1,498 / 1,682 / 2,000 / 2,245; `Select` no passo 3 tocou
+    em 1,498; `PlayStreak` com cooldown zerado subiu 1,000 → 1,122 → 1,260 →
+    1,498 → 1,682 e parou no passo 4. Esse teste achou um defeito — um toque
+    barrado pelo cooldown também subia a sequência — corrigido antes desta
+    entrada (o passo só avança quando o som toca);
+  - **não** verificado: escuta real, Play Mode, aparelho, sons agendados
+    (`PlayReward`, segunda nota) rodando no `Update`.
+- **Pendências:**
+  - ouvir no aparelho: os clipes não foram escutados por quem fez a mudança;
+    o tom relativo entre `Select` e `Reward` não foi medido, então a
+    "resolução" da contagem de moedas é uma aposta;
+  - `Purchase` continua usando `Ring_Pitched_Up`, o clipe mais baixo do
+    projeto (média −44 dB); subir exige editar ou trocar o arquivo;
+  - `Denied` também toca na escolha de posição da aliada (Esquadrão), que é
+    durante a run;
+  - fora do alcance do código: música própria do menu (hoje a mesma faixa de
+    37 s da run), som próprio do warp (usa `AreaAbility`), música abafada na
+    pausa (o filtro afetaria também os efeitos, que estão no mesmo objeto).
 
 ### 08/12/2026 — Retrato: JOGAR das fases, hangar, HUD e página de modos
 

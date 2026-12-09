@@ -2,7 +2,7 @@
 //
 // Use in Play Mode: Tools > AstroCrawler > Trailer > Gravar cenas do trailer.
 // The Game view switches to 1080 x 1920, the game is driven by script in
-// English (menu, jump, card picks, special, boss, hangar, upgrades, base deck)
+// English by default, or Japanese / Portuguese from their own menu items (menu, jump, card picks, special, boss, hangar, upgrades, base deck)
 // and every frame is written as a JPG to <project>/Trailer/raw/<shot>/ at a
 // fixed 30 fps (Time.captureDeltaTime), so slow captures never drop frames.
 // Taps and other moments the edit needs are logged in Trailer/raw/events.csv.
@@ -53,11 +53,31 @@ namespace AstroCrawler
         private static bool autoPick;
         private static string snapshot;
         private static int savedLanguage;
+        private static GameLocalization.Language shootLanguage = GameLocalization.Language.English;
 
         public static bool Active { get { return active; } }
 
         [MenuItem("Tools/AstroCrawler/Trailer/Gravar cenas do trailer", false, 120)]
         public static void Record()
+        {
+            Record(GameLocalization.Language.English, "raw");
+        }
+
+        /// <summary>Same shots with the UI in Japanese, in Trailer/raw_ja (Trailer/raw is left alone).</summary>
+        [MenuItem("Tools/AstroCrawler/Trailer/Gravar cenas em japonês (raw_ja)", false, 122)]
+        public static void RecordJapanese()
+        {
+            Record(GameLocalization.Language.Japanese, "raw_ja");
+        }
+
+        /// <summary>Same shots with the UI in Portuguese, in Trailer/raw_pt (Trailer/raw is left alone).</summary>
+        [MenuItem("Tools/AstroCrawler/Trailer/Gravar cenas em português (raw_pt)", false, 123)]
+        public static void RecordPortuguese()
+        {
+            Record(GameLocalization.Language.Portuguese, "raw_pt");
+        }
+
+        public static void Record(GameLocalization.Language language, string folder)
         {
             var game = GameManager.Instance;
             if (!EditorApplication.isPlaying || game == null || game.run == null || game.ui == null)
@@ -73,8 +93,9 @@ namespace AstroCrawler
                 return;
             }
             active = true;
+            shootLanguage = language;
 
-            root = Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Trailer", "raw");
+            root = Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Trailer", folder);
             if (Directory.Exists(root)) Directory.Delete(root, true);
             Directory.CreateDirectory(root);
             events.Length = 0;
@@ -87,6 +108,8 @@ namespace AstroCrawler
         }
 
         [MenuItem("Tools/AstroCrawler/Trailer/Gravar cenas do trailer", true)]
+        [MenuItem("Tools/AstroCrawler/Trailer/Gravar cenas em japonês (raw_ja)", true)]
+        [MenuItem("Tools/AstroCrawler/Trailer/Gravar cenas em português (raw_pt)", true)]
         private static bool CanRecord()
         {
             return EditorApplication.isPlaying && !active;
@@ -128,8 +151,8 @@ namespace AstroCrawler
             Application.targetFrameRate = -1;
             Time.captureDeltaTime = 1f / Fps;
 
-            // English, every ship open and the cards that film well.
-            GameLocalization.Set(GameLocalization.Language.English);
+            // The shoot's language, every ship open and the cards that film well.
+            GameLocalization.Set(shootLanguage);
             Call(ui, "RefreshLanguage");
             GameLanguageFonts.ApplyScene();
             for (var i = 0; i < config.ships.Count; i++)
@@ -140,6 +163,13 @@ namespace AstroCrawler
             var levels = new int[8];
             for (var i = 0; i < levels.Length; i++) levels[i] = 18;
             for (var i = 0; i < config.ships.Count; i++) run.passiveUpgrades.OverrideLevels(config.ships[i].id, levels);
+
+            // The cloud-save prompt would cover every shot (and keeps the language it was built in).
+            if (AccountService.Instance != null) AccountService.Instance.DismissLoginPrompt();
+            var prompt = Get(ui, "loginPrompt") as RectTransform;
+            if (prompt != null) prompt.gameObject.SetActive(false);
+            // A "new card" reveal left open by an earlier shoot would sit over every shot.
+            Call(ui, "DismissCardReveal", false);
 
             Call(ui, "SelectShip", "vanguard");
             Call(ui, "GoToMainMenu");
@@ -270,6 +300,7 @@ namespace AstroCrawler
             Call(ui, "BuyBaseDeckCard");
             yield return Wait(3.5f);
             End();
+            Call(ui, "DismissCardReveal", false);
 
             // 9. Main menu, for the end card.
             Call(ui, "GoToMainMenu");

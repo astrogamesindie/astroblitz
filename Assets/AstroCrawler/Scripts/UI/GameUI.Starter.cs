@@ -233,7 +233,7 @@ namespace AstroCrawler
             RefreshMainMenu();
             RefreshStarterPack();
             if (!celebrate) return;
-            Sfx.Play(Sound.Purchase);
+            Sfx.PlayReward();
             Juice.ScreenFlash(WithAlpha(StarterAccent, 0.4f), 0.5f);
             if (!StarterPopupOpen) OpenStarterPopup();
             if (starterShipHull != null) Juice.PopIn(starterShipHull.transform, 1.25f, 0.45f, 0f, true);

@@ -31,6 +31,14 @@ namespace AstroCrawler
                      "sounding like the same sample on a loop.")]
             [Range(0f, 0.3f)] public float pitchJitter;
 
+            [Tooltip("Base pitch of the clip. Below 1 is lower and slower, e.g. a softer 'no'. " +
+                     "Scale steps (Sfx.PlayStep) are counted from here.")]
+            [Range(0.5f, 2f)] public float pitch = 1f;
+
+            [Tooltip("Protects the tail from being cut by later sounds (up to 3.5 s). For the " +
+                     "big, rare beats only: a boss impact, a victory, a level-up.")]
+            public bool keepTail;
+
             [Tooltip("Minimum seconds between two plays. Five missiles launched in one frame " +
                      "should be one sound, not five stacked.")]
             [Min(0f)] public float cooldown;

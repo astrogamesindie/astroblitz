@@ -417,8 +417,21 @@ namespace AstroCrawler
             }
 
             if (burst.punch != null) Juice.Punch(burst.punch, last ? 0.22f : 0.09f, last ? 0.4f : 0.18f);
-            Sfx.Play(last ? Sound.Purchase : Sound.Select);
+            // The count climbs the scale whatever the number of coins (root to a
+            // major sixth), and the last coin lands on the "receive" note.
+            if (last)
+            {
+                Sfx.PlayStep(Sound.Reward, 0);
+            }
+            else
+            {
+                var progress = (burst.landed - 1f) / Mathf.Max(1, burst.total - 1);
+                Sfx.PlayStep(Sound.CoinLanded, Mathf.RoundToInt(progress * CoinTopStep));
+            }
         }
+
+        /// <summary>Highest scale step of the counting coins (4 = a major sixth up).</summary>
+        private const int CoinTopStep = 4;
 
         private void UpdateCounter(Burst burst, float dt)
         {

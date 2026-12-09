@@ -8,6 +8,7 @@
 # Writes (24-bit PNG, no alpha):
 #   PlayConsole/recurso_grafico_1024x500.png         default graphic, English subtitle
 #   PlayConsole/recurso_grafico_1024x500_pt-BR.png   Portuguese subtitle, for the pt-BR listing
+#   PlayConsole/recurso_grafico_1024x500_ja-JP.png   Japanese subtitle (Yu Gothic Bold), for the ja-JP listing
 # Tools/build_site.py copies the default graphic to Site/banner.png.
 #
 # Run: python Tools/play_store/build_feature_graphic.py
@@ -25,11 +26,13 @@ OUT_DIR = os.path.join(ROOT, 'PlayConsole')
 W, H = 1024, 500
 
 TITLE = 'ASTRO BLITZ'
-# Output file -> subtitle. The subtitle follows the store title ("Astro Blitz: Space Defense",
-# "Astro Blitz: Defesa Espacial"); the first graphic said "Space Roguelite Shooter".
+# Output file -> subtitle, its face and size. The subtitle names the genre and the hook the
+# screenshots open with (the ship fires on its own); 12/11/2026 it said only "SPACE DEFENSE ROGUELITE".
+JP_FONT = r'C:\Windows\Fonts\YuGothB.ttc'
 VARIANTS = {
-    'recurso_grafico_1024x500.png': 'SPACE DEFENSE ROGUELITE',
-    'recurso_grafico_1024x500_pt-BR.png': 'ROGUELITE DE DEFESA ESPACIAL',
+    'recurso_grafico_1024x500.png': ('AUTO-FIRE SPACE ROGUELITE', None, None),
+    'recurso_grafico_1024x500_pt-BR.png': ('ROGUELITE DE TIRO AUTOMÁTICO', None, None),
+    'recurso_grafico_1024x500_ja-JP.png': ('オート射撃の宇宙防衛ローグライト', JP_FONT, 33),
 }
 
 # Background: bilinear gradient between the four corners plus soft glows.
@@ -197,7 +200,7 @@ def add_stars(img, keep_out):
         img += a * np.array(tint, np.float64)
 
 
-def compose(subtitle, title=TITLE):
+def compose(subtitle, title=TITLE, sub_font=None, sub_size=None):
     ship, ship_zone = ship_layer()
     img = background()
     add_stars(img, ship_zone)
@@ -213,16 +216,17 @@ def compose(subtitle, title=TITLE):
     l, t, r, b = BAR
     img[t:b, l:r] = BAR_COLOR
 
-    if fit_size(subtitle, SUB_FONT, SUB_SIZE, SUB_MAX_W) != SUB_SIZE:
+    face, size_s = sub_font or SUB_FONT, sub_size or SUB_SIZE
+    if fit_size(subtitle, face, size_s, SUB_MAX_W) != size_s:
         raise ValueError('subtitle wider than %d px: %r' % (SUB_MAX_W, subtitle))
-    s = text_mask(subtitle, SUB_FONT, SUB_SIZE, SUB_LEFT, top=SUB_TOP)
+    s = text_mask(subtitle, face, size_s, SUB_LEFT, top=SUB_TOP, k=2)
     img = img * (1 - s[..., None]) + s[..., None] * np.array(SUB_COLOR, np.float64)
     return Image.fromarray(np.uint8(np.clip(img + 0.5, 0, 255)), 'RGB'), size
 
 
 def main():
-    for name, subtitle in VARIANTS.items():
-        im, title_size = compose(subtitle)
+    for name, (subtitle, sub_font, sub_size) in VARIANTS.items():
+        im, title_size = compose(subtitle, sub_font=sub_font, sub_size=sub_size)
         path = os.path.join(OUT_DIR, name)
         im.save(path, optimize=True)
         print('%s  %dx%d %s  title %d px  %d KB' % (os.path.relpath(path, ROOT), im.width, im.height, im.mode,

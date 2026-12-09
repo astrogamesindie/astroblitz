@@ -159,7 +159,7 @@ namespace AstroCrawler
             RefreshPassiveScreen();
             RefreshMainMenu();
             RefreshRewards();
-            Sfx.Play(Sound.Purchase);
+            Sfx.PlayReward();
             FlyCreditsToMenu(coinsAdButton != null ? coinsAdButton.transform : mainMenu, coins);
             ClosePopupAfterCoins(() => { if (RewardsPopupOpen) CloseRewardsPopup(); });
         }

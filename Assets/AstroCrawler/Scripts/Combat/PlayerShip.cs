@@ -499,7 +499,7 @@ namespace AstroCrawler
 
             if (UnityEngine.Random.value < PassiveLevel(PassiveUpgrade.Evasion) * 0.015f)
             {
-                Juice.Number(transform.position + Vector3.up * 0.8f, "ESQUIVA",
+                Juice.Number(transform.position + Vector3.up * 0.8f, GameLocalization.Choose("ESQUIVA", "DODGE", "ESQUIVA"),
                     new Color(0.55f, 0.9f, 1f), 1f);
                 return;
             }

@@ -37,7 +37,7 @@ TITLES = {
 LISTINGS = {}
 
 LISTINGS['en-US'] = ('Auto-shooting space roguelite: pick upgrades, stack combos, crush giant bosses!', """\
-Pilot a lone starship through hostile sectors of deep space in Astro Blitz, a fast space roguelite built for one-handed play. Your ship aims and fires on its own, and you make the calls: pick powerful upgrade cards, unleash your special at the right moment and take down massive bosses at the end of every sector.
+Defend your starship against waves of alien enemies in Astro Blitz, a fast space roguelite built for one-handed play. Your ship aims and fires on its own, and you make the calls: pick powerful upgrade cards, unleash your special at the right moment and take down massive bosses at the end of every sector.
 
 Every run is different. Build unique card combinations, push further each time and spend the credits you earn on permanent upgrades, new cards and new ships.
 
@@ -66,7 +66,7 @@ Sign in to keep your progress safe in the cloud.
 An internet connection is required to play.""")
 
 LISTINGS['pt-BR'] = ('Roguelite espacial: escolha melhorias, monte combos e destrua chefes gigantes!', """\
-Pilote uma nave solitária por setores hostis do espaço profundo em Astro Blitz, um roguelite espacial rápido, feito para jogar com uma mão. Sua nave mira e atira sozinha, e as decisões são suas: escolha cartas de melhoria poderosas, ative o especial na hora certa e derrote chefes gigantes no fim de cada setor.
+Defenda sua nave contra ondas de inimigos alienígenas em Astro Blitz, um roguelite espacial rápido, feito para jogar com uma mão. Sua nave mira e atira sozinha, e as decisões são suas: escolha cartas de melhoria poderosas, ative o especial na hora certa e derrote chefes gigantes no fim de cada setor.
 
 Cada partida é diferente. Monte combinações únicas de cartas, vá mais longe a cada tentativa e gaste os créditos que ganhar em melhorias permanentes, cartas novas e novas naves.
 
@@ -95,7 +95,7 @@ Entre com sua conta para guardar o progresso na nuvem.
 É necessário estar conectado à internet para jogar.""")
 
 _ES = ('Roguelite espacial: elige mejoras, arma combos y destruye jefes gigantes.', """\
-Pilota una nave solitaria a través de sectores hostiles del espacio profundo en Astro Blitz, un roguelite espacial rápido, pensado para jugar con una sola mano. Tu nave apunta y dispara sola, y tú tomas las decisiones: elige poderosas cartas de mejora, desata tu especial en el momento justo y derrota jefes gigantes al final de cada sector.
+Defiende tu nave de oleadas de enemigos alienígenas en Astro Blitz, un roguelite espacial rápido, pensado para jugar con una sola mano. Tu nave apunta y dispara sola, y tú tomas las decisiones: elige poderosas cartas de mejora, desata tu especial en el momento justo y derrota jefes gigantes al final de cada sector.
 
 Cada partida es distinta. Crea combinaciones únicas de cartas, llega más lejos en cada intento y usa los créditos que ganes en mejoras permanentes, cartas nuevas y nuevas naves.
 
@@ -126,7 +126,7 @@ LISTINGS['es-419'] = _ES
 LISTINGS['es-ES'] = _ES
 
 LISTINGS['de-DE'] = ('Weltraum-Roguelite: Upgrades wählen, Combos bauen, riesige Bosse besiegen!', """\
-Steuern Sie ein einsames Raumschiff durch feindliche Sektoren des tiefen Alls – in Astro Blitz, einem schnellen Weltraum-Roguelite, das sich mit einer Hand spielen lässt. Ihr Schiff zielt und feuert automatisch, Sie treffen die Entscheidungen: Wählen Sie starke Upgrade-Karten, setzen Sie Ihre Spezialfähigkeit im richtigen Moment ein und besiegen Sie am Ende jedes Sektors gewaltige Bosse.
+Verteidigen Sie Ihr Raumschiff gegen Wellen außerirdischer Gegner – in Astro Blitz, einem schnellen Weltraum-Roguelite, das sich mit einer Hand spielen lässt. Ihr Schiff zielt und feuert automatisch, Sie treffen die Entscheidungen: Wählen Sie starke Upgrade-Karten, setzen Sie Ihre Spezialfähigkeit im richtigen Moment ein und besiegen Sie am Ende jedes Sektors gewaltige Bosse.
 
 Jeder Lauf ist anders. Stellen Sie einzigartige Kartenkombinationen zusammen, kommen Sie jedes Mal weiter und investieren Sie verdiente Credits in permanente Upgrades, neue Karten und neue Schiffe.
 
@@ -155,7 +155,7 @@ Melden Sie sich an, um Ihren Fortschritt sicher in der Cloud zu speichern.
 Zum Spielen ist eine Internetverbindung erforderlich.""")
 
 LISTINGS['fr-FR'] = ('Roguelite spatial : améliorations, combos dévastateurs et boss géants !', """\
-Pilotez un vaisseau solitaire à travers les secteurs hostiles de l'espace profond dans Astro Blitz, un roguelite spatial rapide, pensé pour jouer d'une seule main. Votre vaisseau vise et tire tout seul, c'est vous qui décidez : choisissez de puissantes cartes d'amélioration, déclenchez votre capacité spéciale au bon moment et abattez des boss géants à la fin de chaque secteur.
+Défendez votre vaisseau contre des vagues d'ennemis extraterrestres dans Astro Blitz, un roguelite spatial rapide, pensé pour jouer d'une seule main. Votre vaisseau vise et tire tout seul, c'est vous qui décidez : choisissez de puissantes cartes d'amélioration, déclenchez votre capacité spéciale au bon moment et abattez des boss géants à la fin de chaque secteur.
 
 Chaque partie est différente. Créez des combinaisons de cartes uniques, allez plus loin à chaque tentative et dépensez vos crédits en améliorations permanentes, nouvelles cartes et nouveaux vaisseaux.
 
@@ -184,7 +184,7 @@ Connectez-vous pour sauvegarder votre progression dans le cloud.
 Une connexion Internet est nécessaire pour jouer.""")
 
 LISTINGS['it-IT'] = ('Roguelite spaziale: scegli potenziamenti, crea combo e distruggi boss giganti!', """\
-Pilota un'astronave solitaria attraverso i settori ostili dello spazio profondo in Astro Blitz, un roguelite spaziale veloce, pensato per giocare con una mano sola. La tua nave mira e spara da sola, ma le decisioni sono tue: scegli potenti carte di potenziamento, scatena l'abilità speciale al momento giusto e abbatti boss giganti alla fine di ogni settore.
+Difendi la tua astronave dalle ondate di nemici alieni in Astro Blitz, un roguelite spaziale veloce, pensato per giocare con una mano sola. La tua nave mira e spara da sola, ma le decisioni sono tue: scegli potenti carte di potenziamento, scatena l'abilità speciale al momento giusto e abbatti boss giganti alla fine di ogni settore.
 
 Ogni partita è diversa. Crea combinazioni di carte uniche, spingiti sempre più avanti e spendi i crediti guadagnati in potenziamenti permanenti, nuove carte e nuove navi.
 
@@ -212,16 +212,16 @@ AZIONE ARCADE FANTASCIENTIFICA
 Accedi per salvare i tuoi progressi nel cloud.
 Per giocare è necessaria una connessione a Internet.""")
 
-LISTINGS['ja-JP'] = ('オートで撃つ宇宙ローグライト！強化を選び、コンボを組み、巨大ボスを撃破しよう！', """\
-Astro Blitzは、片手で遊べるスピーディーな宇宙ローグライトシューティング。孤独な宇宙船を操り、敵だらけの深宇宙セクターを突き進もう。照準と射撃は自動。決断するのはあなたです。強力なアップグレードカードを選び、ここぞという場面でスペシャルを発動し、各セクターの最後に待ち受ける巨大ボスを撃破しよう。
+LISTINGS['ja-JP'] = ('オートで撃つ宇宙防衛ローグライト！カードを選んでコンボを組み、ボスを撃破しよう！', """\
+Astro Blitzは、片手で遊べるスピーディーな宇宙防衛ローグライト。押し寄せる敵の大群から宇宙船を守り抜こう。照準と射撃は自動。決断するのはあなたです。強力なアップグレードカードを選び、ここぞという場面でスペシャルを発動し、各セクターの最後に待ち受けるボスを撃破しよう。
 
 プレイのたびに展開が変わる。カードを組み合わせて唯一無二のビルドを作り、さらに先へ。獲得したクレジットで永続アップグレード、新しいカード、新しい機体を手に入れよう。
 
 機体を選ぼう
 • ヴァンガード-7 ― 撃破で回復するアタッカー。「攻撃オーバードライブ」で連射速度が2倍に。
-• イージスバスティオン ― 重装甲の要塞。「緊急イージス」で無敵になる。
+• イージス・バスティオン ― 重装甲の要塞。「緊急イージス」で無敵になる。
 • ヌル・スペクター ― 制御と精密射撃。「時間停止」でボスを含むすべての敵を凍結。
-• メディカル オーロラ ― 自己修復、回復ミサイル、ドローンを備えたサポート機。「緊急修復」で即座に回復。
+• メディカル・オーロラ ― 自己修復、回復ミサイル、ドローンを備えたサポート機。「緊急修復」で即座に回復。
 • オリオン ― 連鎖する電撃と攻城射撃を操る重砲撃機。「ダメージ増幅」で主砲のダメージが2倍に。
 
 レベルアップしてコンボを組もう
@@ -242,7 +242,7 @@ SFアーケードアクション
 プレイにはインターネット接続が必要です。""")
 
 LISTINGS['ko-KR'] = ('자동 사격 우주 로그라이트! 업그레이드를 고르고, 콤보를 쌓고, 거대 보스를 쓰러뜨리세요!', """\
-Astro Blitz는 한 손으로 즐기는 빠른 우주 로그라이트 슈팅 게임입니다. 홀로 남은 우주선을 조종해 적대적인 심우주 섹터를 돌파하세요. 조준과 사격은 자동, 결정은 당신의 몫입니다. 강력한 업그레이드 카드를 고르고, 결정적인 순간에 스페셜을 발동하고, 각 섹터 끝에서 기다리는 거대 보스를 처치하세요.
+Astro Blitz는 한 손으로 즐기는 빠른 우주 로그라이트 슈팅 게임입니다. 밀려오는 외계 적들로부터 우주선을 지켜 내세요. 조준과 사격은 자동, 결정은 당신의 몫입니다. 강력한 업그레이드 카드를 고르고, 결정적인 순간에 스페셜을 발동하고, 각 섹터 끝에서 기다리는 거대 보스를 처치하세요.
 
 매 플레이가 다릅니다. 나만의 카드 조합으로 더 멀리 나아가고, 획득한 크레딧으로 영구 업그레이드, 새 카드, 새 우주선을 손에 넣으세요.
 
@@ -271,7 +271,7 @@ SF 아케이드 액션
 플레이하려면 인터넷 연결이 필요합니다.""")
 
 LISTINGS['zh-CN'] = ('自动射击太空肉鸽！挑选强化、叠加连招、击败巨型首领！', """\
-《Astro Blitz》是一款可单手畅玩的快节奏太空肉鸽射击游戏。驾驶一艘孤独的飞船，穿越深空中危机四伏的星区。瞄准和射击全自动，决策权在你手中：挑选强力的升级卡牌，在关键时刻释放特殊技能，击败每个星区尽头的巨型首领。
+《Astro Blitz》是一款可单手畅玩的快节奏太空肉鸽射击游戏。抵御一波又一波的外星敌人，守护你的飞船。瞄准和射击全自动，决策权在你手中：挑选强力的升级卡牌，在关键时刻释放特殊技能，击败每个星区尽头的巨型首领。
 
 每一局都不一样。打造独一无二的卡牌组合，一次比一次走得更远，用赚到的积分购买永久升级、新卡牌和新飞船。
 
@@ -300,7 +300,7 @@ LISTINGS['zh-CN'] = ('自动射击太空肉鸽！挑选强化、叠加连招、�
 游戏需要联网。""")
 
 LISTINGS['hi-IN'] = ('ऑटो-शूटिंग स्पेस रोगलाइट! अपग्रेड चुनें, कॉम्बो बनाएं, विशाल बॉस को हराएं!', """\
-Astro Blitz एक तेज़ स्पेस रोगलाइट शूटर है, जिसे एक हाथ से खेला जा सकता है। एक अकेले अंतरिक्ष यान को गहरे अंतरिक्ष के खतरनाक सेक्टरों से निकालें। निशाना और फ़ायर अपने आप होते हैं, फ़ैसले आप लेते हैं: ताकतवर अपग्रेड कार्ड चुनें, सही समय पर अपनी स्पेशल क्षमता चलाएं और हर सेक्टर के अंत में विशाल बॉस को हराएं।
+Astro Blitz एक तेज़ स्पेस रोगलाइट शूटर है, जिसे एक हाथ से खेला जा सकता है। एलियन दुश्मनों की लहरों से अपने अंतरिक्ष यान की रक्षा करें। निशाना और फ़ायर अपने आप होते हैं, फ़ैसले आप लेते हैं: ताकतवर अपग्रेड कार्ड चुनें, सही समय पर अपनी स्पेशल क्षमता चलाएं और हर सेक्टर के अंत में विशाल बॉस को हराएं।
 
 हर रन अलग होता है। कार्डों के अनोखे कॉम्बिनेशन बनाएं, हर बार और आगे बढ़ें और कमाए गए क्रेडिट से स्थायी अपग्रेड, नए कार्ड और नए यान पाएं।
 

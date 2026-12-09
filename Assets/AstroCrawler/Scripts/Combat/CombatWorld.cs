@@ -17,6 +17,13 @@ namespace AstroCrawler
     {
         public static CombatWorld Instance { get; private set; }
 
+        /// <summary>Kill sound: kills closer than this (real seconds) keep the climb going.</summary>
+        private const float KillStreakWindow = 0.8f;
+        /// <summary>One scale step every this many kills...</summary>
+        private const int KillsPerStep = 3;
+        /// <summary>...up to the octave (step 5), where it holds.</summary>
+        private const int KillStreakTop = 5;
+
         private readonly List<Enemy> enemies = new List<Enemy>();
         private readonly Stack<Enemy> pool = new Stack<Enemy>();
 
@@ -255,7 +262,15 @@ namespace AstroCrawler
 
             if (byPlayerDamage)
             {
-                Sfx.Play(enemy.isBoss ? Sound.BossDown : Sound.EnemyDown);
+                if (enemy.isBoss)
+                {
+                    Sfx.Play(Sound.BossDown);
+                }
+                else
+                {
+                    // Kills in a row climb the scale; a breath without kills resets it.
+                    Sfx.PlayStreak(Sound.EnemyDown, KillStreakWindow, KillStreakTop, KillsPerStep);
+                }
             }
 
             bosses.Remove(enemy);

@@ -47,7 +47,23 @@ namespace AstroCrawler
         EnemyDown,
         BossDown,
         MissileLaunch,
-        AreaAbility
+        AreaAbility,
+
+        // Interface, added later. Kept at the end: SoundLibrary.asset stores
+        // these as numbers, and inserting above would shift every saved cue.
+        Confirm,
+        Reward,
+        CardRevealed,
+
+        // Combat, added later (same rule: always at the end).
+        XpPickup,
+        LevelUp,
+        BossShot,
+        TargetMarked,
+
+        // Interface: a coin landing on a counter. Split from Select so the
+        // buttons could change timbre while the coin count kept its sound.
+        CoinLanded
     }
 
     /// <summary>Call site shorthand: <c>Sfx.Play(Sound.Tap)</c>, safe before audio exists.</summary>
@@ -60,6 +76,60 @@ namespace AstroCrawler
             {
                 director.Play(sound);
             }
+        }
+
+        /// <summary>
+        /// Plays the sound tuned to a step of the major pentatonic scale
+        /// (0 = as recorded, 3 = a fifth up, 5 = an octave up), optionally later.
+        /// Any two steps sound right together, so sequences can climb freely.
+        /// </summary>
+        public static void PlayStep(Sound sound, int step, float delay = 0f)
+        {
+            var director = SoundDirector.Instance;
+            if (director != null)
+            {
+                director.Play(sound, step, delay);
+            }
+        }
+
+        /// <summary>Repeats in quick succession climb the scale; a pause sends it back to the root.</summary>
+        public static void PlayStreak(Sound sound)
+        {
+            PlayStreak(sound, SoundDirector.StreakWindow, SoundDirector.StreakTop, 1);
+        }
+
+        /// <summary>
+        /// Like <see cref="PlayStreak(Sound)"/>, tuned by the caller: repeats
+        /// closer than <paramref name="window"/> seconds climb one step every
+        /// <paramref name="perStep"/> plays, up to step <paramref name="top"/>.
+        /// </summary>
+        public static void PlayStreak(Sound sound, float window, int top, int perStep)
+        {
+            var director = SoundDirector.Instance;
+            if (director != null)
+            {
+                director.PlayStreak(sound, window, top, perStep);
+            }
+        }
+
+        /// <summary>Plays at a free pitch (1 = as recorded), for sounds that follow a value, not a scale.</summary>
+        public static void PlayAtPitch(Sound sound, float pitch)
+        {
+            var director = SoundDirector.Instance;
+            if (director != null)
+            {
+                director.PlayAtPitch(sound, pitch);
+            }
+        }
+
+        /// <summary>
+        /// The "receive" gesture of the menus: the reward note, then the same
+        /// note a fifth up. Spending is one note (Purchase); receiving is two.
+        /// </summary>
+        public static void PlayReward()
+        {
+            PlayStep(Sound.Reward, 0);
+            PlayStep(Sound.Reward, SoundDirector.RewardAnswerStep, SoundDirector.RewardAnswerDelay);
         }
     }
 
@@ -74,14 +144,41 @@ namespace AstroCrawler
         private const string MusicKey = "AstroCrawler.Audio.Music";
         private const string MasterKey = "AstroCrawler.Audio.Master";
 
+        /// <summary>Semitones of the major pentatonic scale; step 5 is the octave.</summary>
+        private static readonly int[] Pentatonic = { 0, 2, 4, 7, 9 };
+
+        /// <summary>Purchases closer than this keep climbing; slower ones start over.</summary>
+        public const float StreakWindow = 1.2f;
+        /// <summary>The streak stops climbing at a major sixth, before it turns shrill.</summary>
+        public const int StreakTop = 4;
+
+        /// <summary>A tail kept from being cut is protected for at most this long.</summary>
+        private const float MaxKeptTail = 3.5f;
+
+        public const int RewardAnswerStep = 3;
+        public const float RewardAnswerDelay = 0.13f;
+
+        private struct Scheduled
+        {
+            public Sound sound;
+            public int step;
+            public float at;
+        }
+
         [SerializeField] private SoundLibrary library;
 
         private readonly Dictionary<Sound, SoundLibrary.Cue> cues = new Dictionary<Sound, SoundLibrary.Cue>();
         private readonly Dictionary<Sound, float> lastPlayed = new Dictionary<Sound, float>();
+        /// <summary>Plays heard in the current streak of each sound (0 = the first one).</summary>
+        private readonly Dictionary<Sound, int> streakCount = new Dictionary<Sound, int>();
+        private readonly Dictionary<Sound, float> streakLast = new Dictionary<Sound, float>();
+        private readonly List<Scheduled> scheduled = new List<Scheduled>();
         // NonSerialized: the editor serializes private fields across a script
         // reload, and an array restored as empty (or a source restored as a
         // fake null) would skip the creation below and throw on first use.
         [System.NonSerialized] private AudioSource[] voices;
+        /// <summary>Per voice: until when it holds a kept tail (boss, victory) the round-robin must skip.</summary>
+        [System.NonSerialized] private float[] keptUntil;
         [System.NonSerialized] private AudioSource music;
         private int nextVoice;
         private bool inRun;
@@ -108,6 +205,9 @@ namespace AstroCrawler
 
             cues.Clear();
             lastPlayed.Clear();
+            streakCount.Clear();
+            streakLast.Clear();
+            scheduled.Clear();
             if (library != null)
             {
                 for (var i = 0; i < library.cues.Count; i++)
@@ -127,6 +227,10 @@ namespace AstroCrawler
                 {
                     voices[i] = NewSource(false);
                 }
+            }
+            if (keptUntil == null || keptUntil.Length != Voices)
+            {
+                keptUntil = new float[Voices];
             }
             if (music == null)
             {
@@ -156,39 +260,132 @@ namespace AstroCrawler
 
         public void Play(Sound sound)
         {
+            Play(sound, -1);
+        }
+
+        /// <summary>Plays now or after <paramref name="delay"/> unscaled seconds (works in the paused menus).</summary>
+        public void Play(Sound sound, int step, float delay)
+        {
+            if (delay <= 0f)
+            {
+                Play(sound, step);
+                return;
+            }
+            scheduled.Add(new Scheduled { sound = sound, step = step, at = Time.unscaledTime + delay });
+        }
+
+        public void PlayStreak(Sound sound)
+        {
+            PlayStreak(sound, StreakWindow, StreakTop, 1);
+        }
+
+        public void PlayStreak(Sound sound, float window, int top, int perStep)
+        {
+            perStep = Mathf.Max(1, perStep);
+            var now = Time.unscaledTime;
+            var count = 0;
+            float last;
+            int previous;
+            if (streakLast.TryGetValue(sound, out last) && now - last < window &&
+                streakCount.TryGetValue(sound, out previous))
+            {
+                count = Mathf.Min(previous + 1, top * perStep);
+            }
+            // Only a sound that was heard moves the streak: a play swallowed by
+            // the cooldown must not make the next one skip a note.
+            if (PlayCue(sound, Mathf.Min(count / perStep, top), 0f))
+            {
+                streakLast[sound] = now;
+                streakCount[sound] = count;
+            }
+        }
+
+        public void PlayAtPitch(Sound sound, float pitch)
+        {
+            PlayCue(sound, -1, Mathf.Max(0.1f, pitch));
+        }
+
+        /// <summary>Frequency ratio of a pentatonic step: 1 for step 0, 1.5 for 3, 2 for 5.</summary>
+        public static float StepRatio(int step)
+        {
+            if (step <= 0)
+            {
+                return 1f;
+            }
+            var semitones = step / Pentatonic.Length * 12 + Pentatonic[step % Pentatonic.Length];
+            return Mathf.Pow(2f, semitones / 12f);
+        }
+
+        private bool Play(Sound sound, int step)
+        {
+            return PlayCue(sound, step, 0f);
+        }
+
+        /// <summary>
+        /// A negative <paramref name="step"/> means "as recorded, with the cue's
+        /// jitter", unless <paramref name="freePitch"/> is above zero. Returns
+        /// false when nothing played (muted, missing, cooldown).
+        /// </summary>
+        private bool PlayCue(Sound sound, int step, float freePitch)
+        {
             if (!sfxEnabled || sound == Sound.None || voices == null)
             {
-                return;
+                return false;
             }
 
             SoundLibrary.Cue cue;
             if (!cues.TryGetValue(sound, out cue))
             {
-                return;
+                return false;
             }
 
             var now = Time.unscaledTime;
             float last;
             if (cue.cooldown > 0f && lastPlayed.TryGetValue(sound, out last) && now - last < cue.cooldown)
             {
-                return;
+                return false;
             }
             lastPlayed[sound] = now;
 
-            var pitch = cue.pitchJitter > 0f ? 1f + Random.Range(-cue.pitchJitter, cue.pitchJitter) : 1f;
-            PlayClip(cue.clip, cue.volume, pitch);
+            // A tuned step is exact: jitter would put it out of the scale.
+            var pitch = cue.pitch > 0f ? cue.pitch : 1f;
+            if (step >= 0)
+            {
+                pitch *= StepRatio(step);
+            }
+            else if (freePitch > 0f)
+            {
+                pitch *= freePitch;
+            }
+            else if (cue.pitchJitter > 0f)
+            {
+                pitch *= 1f + Random.Range(-cue.pitchJitter, cue.pitchJitter);
+            }
+            PlayClip(cue.clip, cue.volume, pitch, cue.keepTail);
             if (cue.layer != null)
             {
-                PlayClip(cue.layer, cue.layerVolume, pitch);
+                PlayClip(cue.layer, cue.layerVolume, pitch, cue.keepTail);
             }
+            return true;
         }
 
-        private void PlayClip(AudioClip clip, float volume, float pitch)
+        private void PlayClip(AudioClip clip, float volume, float pitch, bool keepTail)
         {
-            // Round-robin: when all voices are busy the oldest one is cut, which
-            // on UI sounds is never the one the player is listening to.
-            var voice = voices[nextVoice];
-            nextVoice = (nextVoice + 1) % voices.Length;
+            // Round-robin: when all voices are busy the oldest one is cut. A
+            // voice holding a kept tail (boss impact, victory) is skipped, so a
+            // stream of kills cannot cut the big beat; if every voice is kept,
+            // the oldest is cut anyway.
+            var now = Time.unscaledTime;
+            var index = nextVoice;
+            for (var tries = 0; tries < voices.Length && keptUntil[index] > now; tries++)
+            {
+                index = (index + 1) % voices.Length;
+            }
+            nextVoice = (index + 1) % voices.Length;
+            keptUntil[index] = keepTail && clip != null
+                ? now + Mathf.Min(clip.length / Mathf.Max(0.1f, pitch), MaxKeptTail)
+                : 0f;
+            var voice = voices[index];
             voice.Stop();
             voice.clip = clip;
             voice.volume = volume;
@@ -239,6 +436,8 @@ namespace AstroCrawler
 
         private void Update()
         {
+            TickScheduled();
+
             if (music == null || music.clip == null)
             {
                 return;
@@ -252,6 +451,25 @@ namespace AstroCrawler
             if (!musicEnabled && music.isPlaying && music.volume <= 0.001f)
             {
                 music.Stop();
+            }
+        }
+
+        private void TickScheduled()
+        {
+            if (scheduled.Count == 0)
+            {
+                return;
+            }
+            var now = Time.unscaledTime;
+            for (var i = scheduled.Count - 1; i >= 0; i--)
+            {
+                var entry = scheduled[i];
+                if (now < entry.at)
+                {
+                    continue;
+                }
+                scheduled.RemoveAt(i);
+                Play(entry.sound, entry.step);
             }
         }
 

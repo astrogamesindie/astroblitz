@@ -60,6 +60,8 @@ namespace AstroCrawler
             number("AstroCrawler.DailyReward.Amount");
             number("AstroCrawler.DailyReward.ClaimedDay");
             text("AstroCrawler.CoinsAdReadyAtUtc");
+            number("AstroCrawler.CoinsAd.Day");
+            number("AstroCrawler.CoinsAd.Count");
             number(WelcomeLogin.ClaimedKey);
             number(WelcomeLogin.LastDayKey);
             text(ReleaseNotesState.RewardKey);

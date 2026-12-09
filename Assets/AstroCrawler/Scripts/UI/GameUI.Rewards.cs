@@ -268,7 +268,7 @@ namespace AstroCrawler
             PlayerPrefs.SetInt(DailyClaimedKey, Today);
             run.passiveUpgrades.AddRewardedCredits(amount);
             ProgressSnapshot.SaveLocal();
-            Sfx.Play(Sound.Purchase);
+            Sfx.PlayReward();
             RefreshMainMenu();
             RefreshRewards();
             Juice.Punch(dailyAmountLabel.transform, 0.25f, 0.35f);

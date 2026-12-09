@@ -1,4 +1,4 @@
-Pilota una nave solitaria a través de sectores hostiles del espacio profundo en Astro Blitz, un roguelite espacial rápido, pensado para jugar con una sola mano. Tu nave apunta y dispara sola, y tú tomas las decisiones: elige poderosas cartas de mejora, desata tu especial en el momento justo y derrota jefes gigantes al final de cada sector.
+Defiende tu nave de oleadas de enemigos alienígenas en Astro Blitz, un roguelite espacial rápido, pensado para jugar con una sola mano. Tu nave apunta y dispara sola, y tú tomas las decisiones: elige poderosas cartas de mejora, desata tu especial en el momento justo y derrota jefes gigantes al final de cada sector.
 
 Cada partida es distinta. Crea combinaciones únicas de cartas, llega más lejos en cada intento y usa los créditos que ganes en mejoras permanentes, cartas nuevas y nuevas naves.
 

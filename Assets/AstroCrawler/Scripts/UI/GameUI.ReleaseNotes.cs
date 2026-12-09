@@ -154,7 +154,7 @@ namespace AstroCrawler
             if (run == null || button == null) return;
             var amount = ReleaseNotesState.ClaimReward(run.passiveUpgrades);
             if (amount <= 0) { Sfx.Play(Sound.Denied); return; }
-            Sfx.Play(Sound.Purchase);
+            Sfx.PlayReward();
             RefreshReleaseReward(button, amount);
             RefreshMainMenu();
             RefreshPassiveScreen();

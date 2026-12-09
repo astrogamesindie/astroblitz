@@ -382,7 +382,7 @@ namespace AstroCrawler
             var levelBefore = progress.TotalLevel(passiveShipId);
             var bought = progress.Buy(passiveShipId, amount);
             if (bought == null) return;
-            Sfx.Play(Sound.Purchase);
+            Sfx.PlayStreak(Sound.Purchase);
             var unlocked = ExclusiveUnlockedBetween(passiveShipId, levelBefore, progress.TotalLevel(passiveShipId));
 
             var counts = new int[PassiveCount];

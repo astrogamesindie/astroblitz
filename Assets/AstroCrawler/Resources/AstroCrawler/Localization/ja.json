@@ -50,7 +50,7 @@
     },
     {
       "key": " VIDA",
-      "value": " 船体"
+      "value": " HP"
     },
     {
       "key": "slot vazio",
@@ -78,7 +78,7 @@
     },
     {
       "key": "COMUM",
-      "value": "共通"
+      "value": "コモン"
     },
     {
       "key": "MELHORIA",
@@ -174,7 +174,7 @@
     },
     {
       "key": "VIDA",
-      "value": "船体"
+      "value": "HP"
     },
     {
       "key": "DANO",
@@ -214,7 +214,7 @@
     },
     {
       "key": "PRONTA",
-      "value": "使用可能"
+      "value": "発動可能"
     },
     {
       "key": "Recarga restante: ",
@@ -222,7 +222,7 @@
     },
     {
       "key": "HABILIDADE ESPECIAL",
-      "value": "特別な能力"
+      "value": "スペシャル"
     },
     {
       "key": "Recarga Ofensiva",
@@ -250,11 +250,11 @@
     },
     {
       "key": "Ofensiva: cura por abate, crítico e recarga da Sobrecarga ofensiva.",
-      "value": "オフェンス: キル、クリティカルヒット、オフェンスオーバードライブリチャージで回復。"
+      "value": "オフェンス: 撃破時に回復、クリティカル、攻撃オーバードライブの再使用短縮。"
     },
     {
       "key": "Suporte: autorreparo, mísseis por cura e drones de apoio.",
-      "value": "サポート: 自己修復、回復用ミサイル、およびサポートドローン。"
+      "value": "サポート: 自己修復、回復ミサイル、支援ドローン。"
     },
     {
       "key": "Blindagem Reforçada",
@@ -406,11 +406,11 @@
     },
     {
       "key": "Artilharia: raios em cadeia, disparos de cerco e dano extra contra chefes.",
-      "value": "大砲: チェーンライトニング、包囲射撃、ボスに対するボーナスダメージ。"
+      "value": "砲撃: 連鎖電撃、攻城射撃、ボスへの追加ダメージ。"
     },
     {
       "key": "Aurora Médica",
-      "value": "メディカル オーロラ"
+      "value": "メディカル・オーロラ"
     },
     {
       "key": "Orion",
@@ -418,11 +418,11 @@
     },
     {
       "key": "Uma nave de suporte que reconstrói o próprio casco.",
-      "value": "船体を自ら再建する支援船。"
+      "value": "自らの装甲を修復する支援機。"
     },
     {
       "key": "Sustentação: reparo e defesa mantêm a nave no combate.",
-      "value": "維持: 修理と防御により船を戦闘状態に保ちます。"
+      "value": "維持: 修理と防御で機体を戦線に留める。"
     },
     {
       "key": "Canhões pesados: cada disparo precisa contar.",
@@ -446,7 +446,7 @@
     },
     {
       "key": "Bastião Aegis",
-      "value": "イージスバスティオン"
+      "value": "イージス・バスティオン"
     },
     {
       "key": "Não é a mais rápida a atirar, mas é a última a cair.",
@@ -574,7 +574,7 @@
     },
     {
       "key": "Dobra permanentemente o número de projéteis disparados pela nave.",
-      "value": "船から発射される発射体の数が永続的に 2 倍になります。"
+      "value": "機体の発射弾数が永続的に2倍になる。"
     },
     {
       "key": "Ataque Triplo",
@@ -582,7 +582,7 @@
     },
     {
       "key": "Triplica permanentemente os projéteis disparados pela nave.",
-      "value": "船から発射される発射体を永続的に 3 倍にします。"
+      "value": "機体の発射弾数が永続的に3倍になる。"
     },
     {
       "key": "Defesa",
@@ -606,7 +606,7 @@
     },
     {
       "key": "Dispara automaticamente 2 mísseis teleguiados a cada 6 segundos de combate, quando há inimigos no alcance.",
-      "value": "敵が射程内にいる場合、戦闘の6秒ごとに2発のホーミングミサイルを自動的に発射します。"
+      "value": "戦闘中、射程内に敵がいると6秒ごとに追尾ミサイルを2発自動発射。"
     },
     {
       "key": "Enxame de Mísseis",
@@ -622,7 +622,7 @@
     },
     {
       "key": "Cria um buraco negro de 6s sobre os inimigos no alcance, a cada 16s.",
-      "value": "16秒ごとに範囲内の敵に6秒間のブラックホールを生成します。"
+      "value": "16秒ごとに、射程内の敵の位置に6秒間のブラックホールを生成。"
     },
     {
       "key": "Colapso Estelar",
@@ -798,7 +798,7 @@
     },
     {
       "key": "A cada 22s, dois drones orbitam a nave por 12s e disparam contra inimigos no alcance a cada 1,2s.",
-      "value": "22 秒ごとに 2 機のドローンが船の周りを 12 秒間周回し、1.2 秒ごとに範囲内の敵に発砲します。"
+      "value": "22秒ごとにドローン2機が12秒間機体の周りを回り、1.2秒ごとに射程内の敵を攻撃する。"
     },
     {
       "key": "Esquadrão de Apoio",
@@ -834,7 +834,7 @@
     },
     {
       "key": "Núcleo Aberrante",
-      "value": "異常なコア"
+      "value": "変異コア"
     },
     {
       "key": "6 Meteoros Pequenos",
@@ -874,7 +874,7 @@
     },
     {
       "key": "MINI-CHEFE: 1 Fragata + 10 Batedores",
-      "value": "ミニボス: フリゲート艦 1 隻 + 偵察兵 10 人"
+      "value": "ミニボス: フリゲート艦1隻＋偵察機10機"
     },
     {
       "key": "10 Grandes + 4 Interceptadores",
@@ -894,7 +894,7 @@
     },
     {
       "key": "3 Fragatas + 10 Batedores",
-      "value": "フリゲート艦 3 隻 + 偵察兵 10 人"
+      "value": "フリゲート艦3隻＋偵察機10機"
     },
     {
       "key": "16 Meteoros mistos",
@@ -910,11 +910,11 @@
     },
     {
       "key": "GAUNTLET: 5 Fragatas + 10 Grandes + 10 Batedores",
-      "value": "ガントレット: フリゲート艦 5 隻 + 大型隕石 10 隻 + 偵察兵 10 隻"
+      "value": "ガントレット: フリゲート艦5隻＋大型隕石10個＋偵察機10機"
     },
     {
       "key": "CHEFE FINAL: Núcleo Aberrante",
-      "value": "最終ボス: 異常なコア"
+      "value": "最終ボス: 変異コア"
     },
     {
       "key": "SELEÇÃO DE MELHORIA",
@@ -922,15 +922,15 @@
     },
     {
       "key": " ESCOLHA EM ESPERA",
-      "value": " ピック待機中"
+      "value": " 選択待ち"
     },
     {
       "key": " ESCOLHAS EM ESPERA",
-      "value": " ピック待ち"
+      "value": " 選択待ち"
     },
     {
       "key": "NAVE  ·  NÍVEL ",
-      "value": "船・レベル "
+      "value": "機体レベル "
     },
     {
       "key": "NOVA",
@@ -938,15 +938,15 @@
     },
     {
       "key": "NÚCLEO DESTRUÍDO",
-      "value": "コアが破壊されました"
+      "value": "コア撃破！"
     },
     {
       "key": "TENTE OUTRA VEZ!",
-      "value": "もう一度挑戦！"
+      "value": "もう一度チャレンジ！"
     },
     {
       "key": "CAMPANHA COMPLETA",
-      "value": "キャンペーン完了"
+      "value": "キャンペーンクリア！"
     },
     {
       "key": "NOVO",
@@ -1206,7 +1206,7 @@
     },
     {
       "key": "Vida",
-      "value": "船体"
+      "value": "最大HP"
     },
     {
       "key": "Recuperação de vida",
@@ -1238,7 +1238,7 @@
     },
     {
       "key": "% vida",
-      "value": "% 船体"
+      "value": "% 最大HP"
     },
     {
       "key": " vida/s",
@@ -1282,11 +1282,11 @@
     },
     {
       "key": "Ondas lotadas. O fogo cruzado cobra caro de quem tem pouca vida.",
-      "value": "混雑した波。クロスファイアは薄い船体の割にコストがかかる。"
+      "value": "敵だらけのウェーブ。HPが低いと集中砲撃で一気にやられる。"
     },
     {
       "key": "Escoltas reforçadas. O Núcleo Aberrante chega com um exército.",
-      "value": "護衛を強化。異常なコアは軍隊をもたらします。"
+      "value": "護衛が強化される。変異コアが大軍を率いて現れる。"
     },
     {
       "key": "Pressão total desde a primeira onda. Cada erro custa caro.",
@@ -1294,7 +1294,7 @@
     },
     {
       "key": "O limite do setor. Só naves muito bem equipadas chegam ao chefe.",
-      "value": "セクターの端。十分に装備された船のみがボスに到達します。"
+      "value": "セクターの終点。十分に強化された機体だけがボスに到達できる。"
     },
     {
       "key": "O último nível. Enxames, fragatas e um Núcleo no auge da força.",
@@ -1350,7 +1350,7 @@
     },
     {
       "key": "Duas lâminas orbitam a nave e cortam os inimigos que encostam: 10 de dano por corte.",
-      "value": "2 つのブレードが船を周回し、触れた敵を切り裂きます。1 回の切断につき 10 ダメージを与えます。"
+      "value": "2枚のブレードが機体の周りを回り、触れた敵を切り裂く。1回につき10ダメージ。"
     },
     {
       "key": "Anel de Lâminas",
@@ -1358,7 +1358,7 @@
     },
     {
       "key": "Três lâminas orbitam a nave: 14 de dano por corte.",
-      "value": "3 枚のブレードが船を周回しています。1 回の切断につき 14 ダメージ。"
+      "value": "3枚のブレードが機体の周りを回る。1回につき14ダメージ。"
     },
     {
       "key": "Tempestade de Lâminas",
@@ -1366,7 +1366,7 @@
     },
     {
       "key": "Quatro lâminas numa órbita mais larga: 18 de dano por corte.",
-      "value": "広い軌道上の 4 つのブレード: 切断ごとに 18 ダメージ。"
+      "value": "4枚のブレードが広い軌道を回る。1回につき18ダメージ。"
     },
     {
       "key": "Estilhaços",
@@ -1422,7 +1422,7 @@
     },
     {
       "key": "Inimigos colados na nave sofrem 8 de dano por segundo.",
-      "value": "船の近くの敵は毎秒 8 ダメージを受けます。"
+      "value": "機体に密着した敵は毎秒8ダメージを受ける。"
     },
     {
       "key": "Coroa de Plasma",
@@ -1634,11 +1634,11 @@
     },
     {
       "key": "Casco Espinhoso",
-      "value": "棘のある船体"
+      "value": "スパイク装甲"
     },
     {
       "key": "Quando um inimigo toca a nave, mesmo bloqueado, espinhos causam 20 de dano ao redor.",
-      "value": "敵が船に触れると、たとえブロックされていても、スパイクが船の周囲に 20 のダメージを与えます。"
+      "value": "敵が機体に触れると、防御した場合でも、スパイクが周囲に20ダメージを与える。"
     },
     {
       "key": "Espinhos Reforçados",
@@ -1950,7 +1950,7 @@
     },
     {
       "key": "Ciclos sem fim: 4 ondas e um chefe. XP 25% menor. Nível máximo 12.",
-      "value": "4つのウェーブとボス戦を繰り返します。XP獲得量は25%減少。レベル上限は12。"
+      "value": "4ウェーブ＋ボスを無限に繰り返す。獲得XPは25%減、レベル上限は12。"
     },
     {
       "key": "Conclua o Nível 3 com qualquer nave para liberar.",
@@ -2026,7 +2026,7 @@
     },
     {
       "key": "Raios em Cadeia",
-      "value": "連鎖雷撃"
+      "value": "連鎖電撃"
     },
     {
       "key": "Drones Atiradores",
@@ -2106,7 +2106,7 @@
     },
     {
       "key": "Recarga da Estase por Abate",
-      "value": "撃破時にステイシス再使用短縮"
+      "value": "撃破で時間停止短縮"
     },
     {
       "key": "Repetição de Acertos",
@@ -2690,7 +2690,7 @@
     },
     {
       "key": "Pilote naves únicas, escolha melhorias a cada nível e vença o Núcleo Aberrante nas dez fases.",
-      "value": "個性的な艦を操り、レベルごとに強化を選び、10のステージで異常なコアを倒そう。"
+      "value": "個性的な機体で出撃し、レベルアップごとに強化を選んで、全10レベルの変異コアを撃破しよう。"
     },
     {
       "key": "Esta é só a primeira versão: teremos atualizações toda semana para melhorar o jogo.",
@@ -2707,6 +2707,146 @@
     {
       "key": "NAVES",
       "value": "機体"
+    },
+    {
+      "key": "MODO ESQUADRÃO",
+      "value": "スクワッドモード"
+    },
+    {
+      "key": "TROCAR NAVE",
+      "value": "機体を変更"
+    },
+    {
+      "key": "NAVE ALIADA",
+      "value": "援軍"
+    },
+    {
+      "key": "No lugar da melhoria deste nível, escolha uma nave para voar ao seu lado. Posições livres: {0} de {1}.",
+      "value": "このレベルは強化のかわりに、一緒に戦う援軍を1機選択。\n空きスロット：{0}/{1}"
+    },
+    {
+      "key": "ESCOLHA A POSIÇÃO",
+      "value": "配置を選択"
+    },
+    {
+      "key": "Onde a {0} vai ficar em relação à sua nave?",
+      "value": "{0}を置く位置を選択。"
+    },
+    {
+      "key": "DANO ",
+      "value": "ダメージ "
+    },
+    {
+      "key": "TIROS/S ",
+      "value": "発射/秒 "
+    },
+    {
+      "key": "DPS ",
+      "value": "DPS "
+    },
+    {
+      "key": "LIVRE",
+      "value": "空き"
+    },
+    {
+      "key": "Voe com a nave padrão. A cada {0} níveis, troque a melhoria por uma nave aliada (até {1}, em triângulo).",
+      "value": "通常の機体で出撃。{0}レベルごとに強化のかわりに援軍が1機加わる（最大{1}機。機体の周囲に配置）。"
+    },
+    {
+      "key": "Volte amanhã",
+      "value": "また あした"
+    },
+    {
+      "key": "Restam {0} hoje",
+      "value": "本日あと{0}回"
+    },
+    {
+      "key": "Verificando a conexão…",
+      "value": "接続を確認しています…"
+    },
+    {
+      "key": "SEM CONEXÃO",
+      "value": "オフライン"
+    },
+    {
+      "key": "Ative a internet (Wi-Fi ou dados móveis) para jogar e usar a conta, a loja e as recompensas.",
+      "value": "プレイするには、インターネット（Wi-Fiまたはモバイルデータ）をオンにしてください。アカウント、ストア、報酬の利用にも必要です。"
+    },
+    {
+      "key": "TENTAR DE NOVO",
+      "value": "再試行"
+    },
+    {
+      "key": "DECK COMPLETO",
+      "value": "デッキコンプリート"
+    },
+    {
+      "key": "COMPRAR CARTA",
+      "value": "カードを購入"
+    },
+    {
+      "key": "CARTAS DE TODAS AS NAVES  ·  ",
+      "value": "全機体共通  ·  "
+    },
+    {
+      "key": " LIBERADAS",
+      "value": " 解放済み"
+    },
+    {
+      "key": "Todas as cartas já estão liberadas.",
+      "value": "すべてのカードを解放済みです。"
+    },
+    {
+      "key": "FALTAM ",
+      "value": "あと "
+    },
+    {
+      "key": "DESBLOQUEAR  ·  ",
+      "value": "解放  ·  "
+    },
+    {
+      "key": "CARTAS EXCLUSIVAS  ·  ",
+      "value": "専用カード  ·  "
+    },
+    {
+      "key": " LIBERADAS  ·  NAVE NÍVEL ",
+      "value": " 解放済み  ·  機体レベル "
+    },
+    {
+      "key": "NAVE NÍVEL ",
+      "value": "機体レベル "
+    },
+    {
+      "key": "Login ainda não configurado",
+      "value": "ログインはまだ設定されていません"
+    },
+    {
+      "key": "Sem conexão com o serviço",
+      "value": "サービスに接続できません"
+    },
+    {
+      "key": "CONECTANDO…",
+      "value": "接続中…"
+    },
+    {
+      "key": "TOQUE DE NOVO",
+      "value": "もう一度タップ"
+    },
+    {
+      "key": "Conectada",
+      "value": "ログイン済み"
+    },
+    {
+      "key": "Não foi possível entrar",
+      "value": "ログインできませんでした"
+    },
+    {
+      "key": "NOVA CARTA EXCLUSIVA: ",
+      "value": "新しい専用カード："
+    },
+    {
+      "key": "SALTO ESPACIAL",
+      "value": "ワープ"
     }
   ]
 }

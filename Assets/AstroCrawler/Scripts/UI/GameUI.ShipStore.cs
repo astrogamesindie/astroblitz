@@ -38,7 +38,7 @@ namespace AstroCrawler
         private void HandleShipPurchased(string shipId)
         {
             if (this == null || config == null || config.GetShip(shipId) == null) return;
-            Sfx.Play(Sound.Purchase);
+            Sfx.PlayReward();
             Juice.ScreenFlash(new Color(1f, 0.85f, 0.45f, 0.35f), 0.45f);
             var index = shipButtons.FindIndex(entry => entry != null && entry.shipId == shipId);
             if (index >= 0 && index < shipPanels.Count) Juice.Punch(shipPanels[index], 0.06f, 0.4f);

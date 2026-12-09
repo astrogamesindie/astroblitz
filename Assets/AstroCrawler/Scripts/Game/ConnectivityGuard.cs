@@ -134,7 +134,7 @@ namespace AstroCrawler
                 // Only undo our own freeze; something else may have changed it since.
                 if (frozenScale >= 0f && Time.timeScale == 0f) Time.timeScale = frozenScale;
                 frozenScale = -1f;
-                Sfx.Play(Sound.Purchase);
+                Sfx.Play(Sound.Confirm);
             }
         }
 

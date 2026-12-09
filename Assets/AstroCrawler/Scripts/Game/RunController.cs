@@ -890,11 +890,13 @@ namespace AstroCrawler
                 xpRemainder = scaled - amount;
             }
             xp += amount;
+            var leveledUp = false;
             while (!isMaxLevel && xp >= xpToNext)
             {
                 xp -= xpToNext;
                 level++;
                 pendingPicks++;
+                leveledUp = true;
                 if (onLevelUp != null)
                 {
                     onLevelUp(level);
@@ -904,7 +906,22 @@ namespace AstroCrawler
             {
                 xp = 0;
             }
+
+            // The ear follows the bar: each orb ticks a little higher as it
+            // fills, and the orb that fills it plays the level-up beat instead.
+            if (leveledUp)
+            {
+                Sfx.Play(Sound.LevelUp);
+            }
+            else if (!isMaxLevel)
+            {
+                Sfx.PlayAtPitch(Sound.XpPickup, Mathf.Lerp(XpTickLowPitch, XpTickHighPitch, xpFraction));
+            }
         }
+
+        /// <summary>Pitch of the XP pickup tick with the bar empty and almost full.</summary>
+        private const float XpTickLowPitch = 0.9f;
+        private const float XpTickHighPitch = 1.5f;
 
         /// <summary>
         /// The boss is one enemy and would otherwise pay XP only by dying, when

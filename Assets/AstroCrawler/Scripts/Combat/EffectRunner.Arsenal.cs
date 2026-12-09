@@ -347,7 +347,7 @@ namespace AstroCrawler
                     var target = Toughest(true);
                     if (target == null) break;
                     target.Mark(card.Param("bonus", 0.3f), card.Param("duration", 4f));
-                    Sfx.Play(Sound.Select);
+                    Sfx.Play(Sound.TargetMarked);
                     break;
                 }
             }

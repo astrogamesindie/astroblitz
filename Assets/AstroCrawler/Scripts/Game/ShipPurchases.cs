@@ -255,6 +255,9 @@ namespace AstroCrawler
                         Busy = false;
                         BusyShip = null;
                         Status = "ready";
+                        GameAnalytics.Log("ship_unlock",
+                            GameAnalytics.P("ship", ship),
+                            GameAnalytics.P("method", "store"));
                         Purchased?.Invoke(ship);
                     }
                     else if (!purchaseInFlight)

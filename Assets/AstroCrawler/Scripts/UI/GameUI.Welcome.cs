@@ -313,7 +313,7 @@ namespace AstroCrawler
                 return;
             }
 
-            Sfx.Play(Sound.Purchase);
+            Sfx.PlayReward();
             Juice.ScreenFlash(new Color(1f, 0.85f, 0.45f, 0.3f), 0.45f);
             if (result.card != null)
             {
@@ -359,7 +359,7 @@ namespace AstroCrawler
             FadeScreenIn(UIFactory.Group(welcomeReveal), 0.2f);
             Juice.PopIn(widget.root, widget.RestScale, 0.45f, 0.05f, true);
             Juice.PopIn(welcomeReveal.Find("Heading"), 1f, 0.35f, 0f, true);
-            Sfx.Play(Sound.UpgradeChosen);
+            Sfx.Play(Sound.CardRevealed);
         }
     }
 }

@@ -272,6 +272,8 @@ namespace AstroCrawler
                 Time.realtimeSinceStartup - interstitialLoaded >= 3500f)
             { continuation?.Invoke(); return; }
             var ad = googleInterstitial; googleInterstitial = null;
+            GameAnalytics.Log("ad_interstitial",
+                GameAnalytics.P("result", run.phase == RunPhase.Victory ? "victory" : "defeat"));
             var sequence = BeginGoogleFullScreen(ad.Destroy, continuation, false);
             ad.OnAdFullScreenContentClosed += () => Dispatch(() => { if (sequence == googleFullScreenSequence) GoogleClosed(false); });
             ad.OnAdFullScreenContentFailed += error => Dispatch(() => { if (sequence == googleFullScreenSequence) GoogleClosed(false, error.ToString()); });
@@ -290,6 +292,7 @@ namespace AstroCrawler
                 Time.realtimeSinceStartup - lastFullScreen < 60f || googleOpen == null || !googleOpen.CanShowAd() ||
                 Time.realtimeSinceStartup - openLoaded >= 14400f) return;
             var ad = googleOpen; googleOpen = null;
+            GameAnalytics.Log("ad_app_open", GameAnalytics.P("away_s", Mathf.RoundToInt(away)));
             var sequence = BeginGoogleFullScreen(ad.Destroy, null, false);
             ad.OnAdFullScreenContentClosed += () => Dispatch(() => { if (sequence == googleFullScreenSequence) GoogleClosed(false); });
             ad.OnAdFullScreenContentFailed += error => Dispatch(() => { if (sequence == googleFullScreenSequence) GoogleClosed(false, error.ToString()); });

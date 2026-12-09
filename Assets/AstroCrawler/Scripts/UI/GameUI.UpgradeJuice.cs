@@ -416,11 +416,14 @@ namespace AstroCrawler
             for (var i = 0; i < 3; i++)
             {
                 var strength = 0.04f + 0.03f * i;
+                // The knocks climb root, third, fifth (scale steps 0, 2, 3) as
+                // they hit harder, so the ear hears the charge the eye sees.
+                var step = i == 0 ? 0 : i + 1;
                 LeanTween.delayedCall(host, 0.45f + 0.28f * i, () =>
                 {
                     if (revealShown || revealWidget == null) return;
                     Juice.Punch(revealWidget.root, strength, 0.2f);
-                    Sfx.Play(Sound.Select);
+                    Sfx.PlayStep(Sound.Select, step);
                 }).setIgnoreTimeScale(true);
             }
             LeanTween.delayedCall(host, 1.35f, RevealCard).setIgnoreTimeScale(true);
@@ -435,7 +438,8 @@ namespace AstroCrawler
             revealWidget.Bind(new RuntimeCard(-1, revealCard, null), 0);
             Juice.PopIn(revealWidget.root, revealWidget.RestScale, 0.45f, 0f, true);
             Juice.ScreenFlash(new Color(1f, 0.86f, 0.5f, 0.55f), 0.55f);
-            Sfx.Play(Sound.UpgradeChosen);
+            // Its own sound: the in-run card pick keeps UpgradeChosen.
+            Sfx.Play(Sound.CardRevealed);
 
             var halo = cardReveal.Find("Halo").GetComponent<Image>();
             Juice.TintGraphic(halo, WithAlpha(UIFactory.Evolved, 0.5f), 0.35f);
