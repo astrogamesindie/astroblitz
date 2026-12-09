@@ -2707,6 +2707,14 @@
     {
       "key": "NAVES",
       "value": "NAVI"
+    },
+    {
+      "key": "OUTRO JOGO DOS MESMOS DESENVOLVEDORES",
+      "value": "UN ALTRO GIOCO DEGLI STESSI SVILUPPATORI"
+    },
+    {
+      "key": "VER",
+      "value": "VEDI"
     }
   ]
 }

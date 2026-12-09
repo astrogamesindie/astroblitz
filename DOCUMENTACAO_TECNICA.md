@@ -472,7 +472,50 @@ e 2), **mantendo o calendário de boas-vindas de 5 dias**.
   chave secreta desse cliente; copiar o ID do cliente para
   `androidWebClientId` (feito em 09/12/2026).
 
+## Divulgação do Astro Survivor em Ajustes (`UI/GameUI.Menu.cs`)
+
+- Um card leva para a página do Astro Survivor na Play Store
+  (`https://play.google.com/store/apps/details?id=com.Ely.AstroSurvivor`,
+  constante `AstroSurvivorUrl`, aberta com `Application.OpenURL`).
+- Conteúdo: ícone do Astro Survivor
+  (`Resources/AstroCrawler/Art/CrossPromo/AstroSurvivorIcon.png`, 256 px,
+  importado como Sprite), "OUTRO JOGO DOS MESMOS DESENVOLVEDORES", o nome
+  "ASTRO SURVIVOR" (não traduzido) e o botão VER. O card inteiro é tocável,
+  não só o botão.
+- **Retrato:** é a nona linha do painel de Ajustes (`BuildAstroSurvivorRow`);
+  `SettingsRows` vale 9 em retrato e 8 em paisagem.
+- **Paisagem:** é um card vertical à direita do painel
+  (`BuildAstroSurvivorCard`). O painel já ocupa a altura toda, e com o banner
+  o botão "Privacidade dos anúncios" fica por cima da última linha (isso já
+  acontecia com "Notas da versão" antes desta mudança).
+- Textos: português, inglês e espanhol no código; alemão, francês e italiano
+  em `Localization/de|fr|it.json`. Japonês, coreano, chinês e hindi caem no
+  inglês, porque as fontes desses idiomas são subconjuntos e os glifos novos
+  exigiriam regerar as fontes.
+- Nenhum evento de analytics registra o toque.
+
 ## Histórico
+
+### 08/12/2026 — Ajustes: card do Astro Survivor
+
+- **Pedido do usuário:** colocar no menu de opções um botão divulgando o
+  Astro Survivor, com o link da Play Store, no estilo do card "outro jogo dos
+  mesmos desenvolvedores" que o Astro Survivor usa para o Astro Blitz.
+- **O que mudou:** seção "Divulgação do Astro Survivor em Ajustes" acima.
+- **Arquivos:** `UI/GameUI.Menu.cs`, `UI/GameUI.cs` (`LayoutVersion` 37 → 38,
+  para uma cena assada antes ser reconstruída), `Localization/de.json`,
+  `fr.json`, `it.json` e o ícone novo em `Art/CrossPromo/`.
+- **Validação executada:**
+  - compilação no editor, sem erros;
+  - Play Mode em 1080 × 1920 com banner de teste: a nona linha cabe acima de
+    "Privacidade dos anúncios";
+  - Play Mode em 2340 × 1080: o card fica à direita do painel, sem
+    sobreposição;
+  - o toque não foi testado (abriria o navegador), nem num aparelho.
+- **Pendências:**
+  - a cena não foi assada de novo (Tools > AstroCrawler > Reassar interface);
+  - em paisagem com banner, "Privacidade dos anúncios" cobre a linha "Notas da
+    versão" (problema anterior a esta mudança).
 
 ### 09/12/2026 — ID do cliente Web do Play Games cadastrado
 
@@ -507,7 +550,6 @@ e 2), **mantendo o calendário de boas-vindas de 5 dias**.
   Android, recebem conta nova (o save antigo segue na conta Unity, acessível
   pelo iOS). Sem textos novos: as frases do pop-up ("salvar seu progresso na
   nuvem") continuam valendo.
-
 
 
 ### 08/12/2026 — FTUE: partida tutorial e apresentação do menu

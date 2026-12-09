@@ -2707,6 +2707,14 @@
     {
       "key": "NAVES",
       "value": "VAISSEAUX"
+    },
+    {
+      "key": "OUTRO JOGO DOS MESMOS DESENVOLVEDORES",
+      "value": "UN AUTRE JEU DES MÊMES DÉVELOPPEURS"
+    },
+    {
+      "key": "VER",
+      "value": "VOIR"
     }
   ]
 }

@@ -52,10 +52,12 @@ namespace AstroCrawler
         private readonly Button[] orientationButtons = new Button[2];
 
         // Eight rows: music, effects, volume, language, screen orientation,
-        // account, support and release notes. Landscape rows (and the controls
-        // in them) are shorter so the panel keeps the height it had with six
-        // rows and still fits a 1080-high screen.
-        private const int SettingsRows = 8;
+        // account, support and release notes, plus a ninth in portrait for the
+        // Astro Survivor card (in landscape it stands beside the panel, where
+        // the screen is empty). Landscape rows (and the controls in them) are
+        // shorter so the panel keeps the height it had with six rows and still
+        // fits a 1080-high screen.
+        private static int SettingsRows { get { return UIFactory.Portrait ? 9 : 8; } }
         private static float SettingsRowStep { get { return UIFactory.Pick(112f, 150f); } }
         private static float SettingsRowHeight { get { return UIFactory.Pick(96f, 128f); } }
         private static float SettingsControlHeight { get { return UIFactory.Pick(84f, 96f); } }
@@ -1279,7 +1281,139 @@ namespace AstroCrawler
             StyleCutAction(notesButton, cutFrame, accent, UIFactory.ActionFill);
             Rebind(notesButton, () => { if (!ReleaseNotesPopupOpen) OpenReleaseNotes(); });
 
+            if (UIFactory.Portrait) BuildAstroSurvivorRow(rect, cutFrame, accent, 8);
+            else BuildAstroSurvivorCard(settingsPage, rect, cutFrame, accent);
+
             settingsPage.gameObject.SetActive(false);
+        }
+
+        // ------------------------------------------------------------------
+        // Divulgação do Astro Survivor (outro jogo dos mesmos desenvolvedores)
+        // ------------------------------------------------------------------
+
+        private const string AstroSurvivorUrl = "https://play.google.com/store/apps/details?id=com.Ely.AstroSurvivor";
+        private const string AstroSurvivorIconPath = ArtLibrary.ArtPath + "CrossPromo/AstroSurvivorIcon";
+        private Button astroSurvivorButton;
+        private TMP_Text astroSurvivorCaption;
+
+        /// <summary>
+        /// Landscape: a tall card to the right of the settings panel (the
+        /// panel already fills the height, and the ad privacy button sits over
+        /// its bottom when the banner is up). Same content as the portrait row,
+        /// stacked: icon, caption, name, VER. The whole card is the button.
+        /// </summary>
+        private void BuildAstroSurvivorCard(RectTransform page, RectTransform panel, Sprite cutFrame, Color accent)
+        {
+            const float width = 340f;
+            const float height = 540f;
+            var card = UIFactory.Button(page, "CrossPromo", null, UIFactory.PanelDeep, UIFactory.Ink,
+                UIFactory.TextButton, Sound.Navigate);
+            var rect = card.GetComponent<RectTransform>();
+            UIFactory.Place(rect, new Vector2(0.5f, 0.5f),
+                new Vector2(panel.sizeDelta.x * 0.5f + 36f + width * 0.5f, panel.anchoredPosition.y),
+                new Vector2(width, height));
+            StyleCutAction(card, cutFrame, WithAlpha(accent, 0.6f), UIFactory.ActionFillMuted, false);
+            Rebind(card, OpenAstroSurvivor);
+
+            var icon = UIFactory.Rect(rect, "Icon", Color.white, ArtLibrary.Load(AstroSurvivorIconPath));
+            icon.preserveAspect = true;
+            icon.raycastTarget = false;
+            UIFactory.Place(icon.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -34f), new Vector2(200f, 200f));
+            var iconFrame = UIFactory.Panel9(icon.rectTransform, "Frame", WithAlpha(accent, 0.8f), ArtLibrary.FrameOutline);
+            UIFactory.Stretch(iconFrame.rectTransform, -3f);
+            iconFrame.raycastTarget = false;
+
+            astroSurvivorCaption = UIFactory.Label(rect, "Caption", "", 24, UIFactory.InkDim, TextAlignmentOptions.Center);
+            UIFactory.Place(astroSurvivorCaption.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -250f),
+                new Vector2(width - 40f, 66f));
+            astroSurvivorCaption.textWrappingMode = TextWrappingModes.Normal;
+            astroSurvivorCaption.enableAutoSizing = true;
+            astroSurvivorCaption.fontSizeMin = 16f;
+            astroSurvivorCaption.fontSizeMax = 24f;
+            astroSurvivorCaption.characterSpacing = 1f;
+            astroSurvivorCaption.raycastTarget = false;
+
+            var name = UIFactory.Label(rect, "Label", "ASTRO SURVIVOR", UIFactory.TextButton, accent,
+                TextAlignmentOptions.Center, true);
+            UIFactory.Place(name.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -326f), new Vector2(width - 40f, 54f));
+            name.enableAutoSizing = true;
+            name.fontSizeMin = UIFactory.TextMin;
+            name.fontSizeMax = UIFactory.TextButton;
+            name.characterSpacing = 2f;
+            name.raycastTarget = false;
+
+            astroSurvivorButton = UIFactory.Button(rect, "OpenStore", "", UIFactory.PanelSoft,
+                UIFactory.Ink, UIFactory.TextButton, Sound.Navigate);
+            UIFactory.Place(astroSurvivorButton.GetComponent<RectTransform>(), new Vector2(0.5f, 0f),
+                new Vector2(0f, 32f), new Vector2(width - 60f, SettingsControlHeight));
+            StyleCutAction(astroSurvivorButton, cutFrame, accent, UIFactory.ActionFillStrong);
+            Rebind(astroSurvivorButton, OpenAstroSurvivor);
+        }
+
+        /// <summary>
+        /// Portrait: last settings row: the Astro Survivor icon, "another game
+        /// from the same developers", its name and a VER button. The whole row
+        /// opens the Play Store page, not only the button.
+        /// </summary>
+        private void BuildAstroSurvivorRow(RectTransform panel, Sprite cutFrame, Color accent, int row)
+        {
+            var promo = SettingsRow(panel, "CrossPromo", null, row, false);
+            var rowRect = promo.GetComponent<RectTransform>();
+            promo.interactable = true;
+            promo.GetComponent<Image>().raycastTarget = true;
+            Rebind(promo, () =>
+            {
+                Sfx.Play(Sound.Navigate);
+                OpenAstroSurvivor();
+            });
+
+            // The game's own icon, in full colour, instead of a tinted glyph.
+            var iconSize = UIFactory.Pick(68f, 104f);
+            var glyph = rowRect.Find("Icon").GetComponent<Image>();
+            glyph.sprite = ArtLibrary.Load(AstroSurvivorIconPath);
+            glyph.color = Color.white;
+            glyph.raycastTarget = false;
+            UIFactory.Place(glyph.rectTransform, new Vector2(0f, 0.5f), new Vector2(24f, 0f), new Vector2(iconSize, iconSize));
+            var iconFrame = UIFactory.Panel9(glyph.rectTransform, "Frame", WithAlpha(accent, 0.8f), ArtLibrary.FrameOutline);
+            UIFactory.Stretch(iconFrame.rectTransform, -3f);
+            iconFrame.raycastTarget = false;
+
+            var buttonWidth = UIFactory.Pick(220f, 250f);
+            var textLeft = 24f + iconSize + 22f;
+            var textWidth = SettingsRowWidth - textLeft - buttonWidth - 48f;
+
+            var caption = UIFactory.Label(rowRect, "Caption", "", 24, UIFactory.InkDim, TextAlignmentOptions.Left);
+            UIFactory.Place(caption.rectTransform, new Vector2(0f, 0.5f), new Vector2(textLeft, UIFactory.Pick(17f, 24f)),
+                new Vector2(textWidth, 34f));
+            caption.rectTransform.pivot = new Vector2(0f, 0.5f);
+            caption.rectTransform.anchoredPosition = new Vector2(textLeft, UIFactory.Pick(17f, 24f));
+            caption.enableAutoSizing = true;
+            caption.fontSizeMin = 16f;
+            caption.fontSizeMax = 24f;
+            caption.characterSpacing = 1f;
+            caption.raycastTarget = false;
+            astroSurvivorCaption = caption;
+
+            var name = rowRect.Find("Label").GetComponent<TMP_Text>();
+            name.color = accent;
+            name.text = "ASTRO SURVIVOR";
+            name.raycastTarget = false;
+            name.rectTransform.pivot = new Vector2(0f, 0.5f);
+            name.rectTransform.sizeDelta = new Vector2(textWidth, UIFactory.Pick(42f, 54f));
+            name.rectTransform.anchoredPosition = new Vector2(textLeft, UIFactory.Pick(-17f, -22f));
+            name.fontSizeMax = UIFactory.Pick(34f, UIFactory.TextButton);
+
+            astroSurvivorButton = UIFactory.Button(rowRect, "OpenStore", "", UIFactory.PanelSoft,
+                UIFactory.Ink, UIFactory.TextButton, Sound.Navigate);
+            UIFactory.Place(astroSurvivorButton.GetComponent<RectTransform>(), new Vector2(1f, 0.5f),
+                new Vector2(-24f, 0f), new Vector2(buttonWidth, SettingsControlHeight));
+            StyleCutAction(astroSurvivorButton, cutFrame, accent, UIFactory.ActionFillStrong);
+            Rebind(astroSurvivorButton, OpenAstroSurvivor);
+        }
+
+        private static void OpenAstroSurvivor()
+        {
+            Application.OpenURL(AstroSurvivorUrl);
         }
 
         private void OnAccountAction()
@@ -1681,6 +1815,9 @@ namespace AstroCrawler
             SetLabel(settingsPage, "Panel/Orientation/Label", L("TELA", "SCREEN", "PANTALLA"));
             SetLabel(settingsPage, "Panel/Support/Label", L("SUPORTE", "SUPPORT", "SOPORTE"));
             SetLabel(settingsPage, "Panel/Notes/Label", L("NOTAS DA VERSÃO", "RELEASE NOTES", "NOTAS DE LA VERSIÓN"));
+            if (astroSurvivorCaption != null) astroSurvivorCaption.text = L("OUTRO JOGO DOS MESMOS DESENVOLVEDORES",
+                "ANOTHER GAME FROM THE SAME DEVELOPERS", "OTRO JUEGO DE LOS MISMOS DESARROLLADORES");
+            SetButtonLabel(astroSurvivorButton, L("VER", "VIEW", "VER"));
             RefreshStageSelection();
             RefreshModesPage();
             RefreshSettings();

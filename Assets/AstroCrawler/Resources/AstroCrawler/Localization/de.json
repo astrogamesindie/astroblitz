@@ -2707,6 +2707,14 @@
     {
       "key": "NAVES",
       "value": "SCHIFFE"
+    },
+    {
+      "key": "OUTRO JOGO DOS MESMOS DESENVOLVEDORES",
+      "value": "EIN WEITERES SPIEL DER GLEICHEN ENTWICKLER"
+    },
+    {
+      "key": "VER",
+      "value": "ANSEHEN"
     }
   ]
 }
