@@ -157,8 +157,9 @@ namespace AstroCrawler
             // One pick per ship level: the title is the level being claimed.
             evolutionTitle.text = L("NAVE  ·  NÍVEL ", "SHIP  ·  LEVEL ", "NAVE  ·  NIVEL ") +
                 (run.level - run.pendingPicksAfterThis);
-            evolutionHint.text = L("Toque para escolher. Toque em i para ver os detalhes.",
-                "Tap to choose. Tap i to view details.", "Toca para elegir. Toca i para ver los detalles.");
+            evolutionHint.text = TutorialPickHint() ?? L("Toque para escolher, i para detalhes. TROCAR sorteia outra carta: a primeira é grátis.",
+                "Tap to choose, i for details. SWAP draws another card: the first is free.",
+                "Toca para elegir, i para detalles. CAMBIAR sortea otra carta: la primera es gratis.");
 
             var dealt = 0;
             for (var i = 0; i < evolutionWidgets.Count; i++)
@@ -170,22 +171,122 @@ namespace AstroCrawler
                     continue;
                 }
 
-                var card = choices[i];
-                var nextLevel = run.cards.UpgradeLevel(card.definition.id) + 1;
-                var footer = nextLevel == 1
-                    ? L("NOVA", "NEW", "NUEVA")
-                    : L("NÍVEL ", "LEVEL ", "NIVEL ") + nextLevel;
-
                 widget.SetVisible(true);
-                widget.Bind(card, 0, footer, nextLevel);
+                BindEvolutionWidget(i);
                 widget.interactable = true;
                 widget.PlayDeal(dealt++);
             }
+            RefreshEvolutionRefreshButtons();
+            // FTUE: once the cards have landed, point at the swap the lesson asks for.
+            LeanTween.delayedCall(gameObject, 0.8f, PointTutorialRefresh).setIgnoreTimeScale(true);
 
             evolutionScreen.gameObject.SetActive(true);
             FadeScreenIn(evolutionGroup);
             Sfx.Play(Sound.CardsDealt);
             Juice.PopIn(evolutionTitle.transform, 1f, 0.4f, 0f, true);
+        }
+
+        /// <summary>Shows choice <paramref name="index"/> on its widget (title, footer, level).</summary>
+        private void BindEvolutionWidget(int index)
+        {
+            var card = run.cards.Choices[index];
+            var nextLevel = run.cards.UpgradeLevel(card.definition.id) + 1;
+            var footer = nextLevel == 1
+                ? L("NOVA", "NEW", "NUEVA")
+                : L("NÍVEL ", "LEVEL ", "NIVEL ") + nextLevel;
+            evolutionWidgets[index].Bind(card, 0, footer, nextLevel);
+        }
+
+        // ------------------------------------------------------------------
+        // Card refresh: one free swap per pick screen, then one rewarded ad per
+        // swap (Premium swaps without the video, like its other video rewards).
+        // ------------------------------------------------------------------
+
+        private void HandleEvolutionRefresh(CardWidget widget)
+        {
+            var index = evolutionWidgets.IndexOf(widget);
+            if (index < 0 || widget.card == null || !run.CanRefreshChoice(index) ||
+                (upgradeDetailsScreen != null && upgradeDetailsScreen.gameObject.activeSelf)) return;
+
+            if (run.FreeCardRefreshLeft || PremiumRewards)
+            {
+                ApplyEvolutionRefresh(index);
+                return;
+            }
+            if (ads == null) return;
+            if (!ads.CanReward)
+            {
+                // No video loaded: ask for one and say so on the button.
+                ads.RetryLoading();
+                RefreshEvolutionRefreshButtons();
+                return;
+            }
+            // The ad pays for this exact card: if the screen moved on (or the
+            // card is gone) by the time the video ends, nothing is swapped.
+            var expected = widget.card;
+            var shown = ads.ShowRewarded(() => ApplyEvolutionRefresh(index),
+                () => this != null && run != null && run.phase == RunPhase.UpgradeSelection &&
+                      index < run.cards.Choices.Count && run.cards.Choices[index] == expected);
+            if (shown) RefreshEvolutionRefreshButtons();
+        }
+
+        private void ApplyEvolutionRefresh(int index)
+        {
+            if (!run.RefreshChoice(index)) return;
+            var widget = evolutionWidgets[index];
+            BindEvolutionWidget(index);
+            widget.interactable = true;
+            widget.PlayDeal(0);
+            Sfx.Play(Sound.CardsDealt);
+            RefreshEvolutionRefreshButtons();
+            TutorialRefreshUsed();
+        }
+
+        /// <summary>
+        /// Labels every refresh pill: GRÁTIS while the free swap is left, then
+        /// the video's play icon (or "SEM VÍDEO" while none is loaded; a tap
+        /// asks for one). Hidden on the wingman pick and when no other card
+        /// could come up.
+        /// </summary>
+        private void RefreshEvolutionRefreshButtons()
+        {
+            if (run == null || evolutionScreen == null) return;
+            var free = run.FreeCardRefreshLeft;
+            var premium = PremiumRewards;
+            var hidden = TutorialHidesRefresh;
+            var adBusy = ads != null && ads.Showing;
+            var adReady = ads != null && ads.CanReward;
+            for (var i = 0; i < evolutionWidgets.Count; i++)
+            {
+                var widget = evolutionWidgets[i];
+                // FTUE: the first pick of the guided run teaches choosing only.
+                var available = !hidden && i < run.cards.Choices.Count && run.CanRefreshChoice(i);
+                if (!available)
+                {
+                    widget.SetRefreshState(false, false, null, "", UIFactory.Accent);
+                }
+                else if (free)
+                {
+                    widget.SetRefreshState(true, !adBusy, ArtLibrary.IconRetry,
+                        L("TROCAR · GRÁTIS", "SWAP · FREE", "CAMBIAR · GRATIS"), UIFactory.Good);
+                }
+                else if (premium)
+                {
+                    widget.SetRefreshState(true, true, ArtLibrary.IconRetry,
+                        L("TROCAR", "SWAP", "CAMBIAR"), UIFactory.Evolved);
+                }
+                else if (adReady)
+                {
+                    widget.SetRefreshState(true, !adBusy, ArtLibrary.IconPlay,
+                        L("TROCAR", "SWAP", "CAMBIAR"), UIFactory.Evolved);
+                }
+                else
+                {
+                    // Tappable: the tap retries loading the video.
+                    widget.SetRefreshState(true, ads != null && ads.Supported && !adBusy, ArtLibrary.IconRetry,
+                        L("SEM VÍDEO", "NO VIDEO", "SIN VIDEO"), UIFactory.InkDim);
+                }
+            }
         }
 
         private void LayoutEvolutionCards()
@@ -198,8 +299,10 @@ namespace AstroCrawler
             // The same horizontal row in portrait and landscape, centred even with fewer options.
             var count = Mathf.Max(1, Mathf.Min(evolutionWidgets.Count, run.cards.Choices.Count));
             var widthScale = (width - 96f - PickCardGap * (count - 1)) / (300f * (count + 0.05f));
-            // Include the separate information button and its gap above each card.
-            var heightScale = (height - 440f) / (440f * 1.05f);
+            // Include the information button above each card and the refresh
+            // pill under it.
+            var refreshBand = CardWidget.RefreshButtonGap + CardWidget.RefreshButtonHeight;
+            var heightScale = (height - 440f) / ((440f + refreshBand) * 1.05f);
             var scale = Mathf.Max(0.1f, Mathf.Min(PickCardScale, Mathf.Min(widthScale, heightScale)));
             var step = 300f * scale + PickCardGap;
             for (var i = 0; i < evolutionWidgets.Count; i++)
@@ -207,7 +310,9 @@ namespace AstroCrawler
                 var widget = evolutionWidgets[i];
                 widget.ResetVisualState();
                 widget.SetRestScale(scale);
-                widget.SetHomePosition(new Vector2((i - (count - 1) * 0.5f) * step, -50f * scale - 40f));
+                // Raised by half the refresh pill, so card and pill stay centred together.
+                widget.SetHomePosition(new Vector2((i - (count - 1) * 0.5f) * step,
+                    -50f * scale - 40f + refreshBand * 0.5f * scale));
             }
         }
 
@@ -230,12 +335,14 @@ namespace AstroCrawler
 
             // Lock the other two immediately: the confirmation animation runs
             // for a beat, and a second tap in that window would be a bug.
+            // The refresh pills go with them (HandleRefreshClick checks interactable).
             for (var i = 0; i < evolutionWidgets.Count; i++)
             {
                 evolutionWidgets[i].interactable = false;
             }
 
             Sfx.Play(Sound.UpgradeChosen);
+            TutorialPickMade();
             run.ConfirmUpgrade(widget.card);
         }
 

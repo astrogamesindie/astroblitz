@@ -51,6 +51,9 @@ namespace AstroCrawler
         private bool shineAdded;
         [SerializeField] private bool compactChoice;
         [SerializeField] private Button infoButton;
+        // Upgrade pick only: swaps this card for another (first one free per
+        // pick, then a rewarded ad; GameUI decides and labels it).
+        [SerializeField] private Button refreshButton;
         private int shownUpgradeLevel = 1;
 
         // Where the card rests. Its entrance animates scale only, so the card
@@ -76,6 +79,7 @@ namespace AstroCrawler
 
         public event Action<CardWidget> onClicked;
         public event Action<CardWidget> onInfoRequested;
+        public event Action<CardWidget> onRefreshRequested;
 
         public float RestScale
         {
@@ -240,6 +244,11 @@ namespace AstroCrawler
             {
                 infoButton.onClick.RemoveListener(HandleInfoClick);
                 infoButton.onClick.AddListener(HandleInfoClick);
+            }
+            if (refreshButton != null)
+            {
+                refreshButton.onClick.RemoveListener(HandleRefreshClick);
+                refreshButton.onClick.AddListener(HandleRefreshClick);
             }
             if (button != null)
             {
@@ -662,6 +671,84 @@ namespace AstroCrawler
         private void HandleInfoClick()
         {
             if (interactive && !dealing) onInfoRequested?.Invoke(this);
+        }
+
+        /// <summary>The refresh pill, once built (the FTUE points at it).</summary>
+        public RectTransform RefreshButtonRect => refreshButton != null && refreshButton.gameObject.activeSelf
+            ? (RectTransform)refreshButton.transform : null;
+
+        public const float RefreshButtonHeight = 76f;
+        public const float RefreshButtonGap = 22f;
+
+        /// <summary>
+        /// The "TROCAR" pill under a compact choice: an icon (refresh, or the
+        /// video's play when it costs an ad) and a short label. Built on demand,
+        /// so cards baked before it existed get one too.
+        /// </summary>
+        private void EnsureRefreshButton()
+        {
+            if (refreshButton == null)
+            {
+                refreshButton = UIFactory.Button(root, "Refresh", "", new Color(0.03f, 0.06f, 0.09f, 0.96f),
+                    UIFactory.Ink, 26, Sound.None);
+                refreshButton.onClick.AddListener(HandleRefreshClick);
+                var icon = UIFactory.Rect(refreshButton.transform, "Icon", UIFactory.Ink, ArtLibrary.IconRetry);
+                icon.preserveAspect = true;
+                icon.raycastTarget = false;
+                UIFactory.Place(icon.rectTransform, new Vector2(0f, 0.5f), new Vector2(18f, 0f), new Vector2(40f, 40f));
+                var caption = refreshButton.transform.Find("Caption") as RectTransform;
+                if (caption != null)
+                {
+                    caption.offsetMin = new Vector2(64f, caption.offsetMin.y);
+                    caption.offsetMax = new Vector2(-14f, caption.offsetMax.y);
+                    var text = caption.GetComponent<TMP_Text>();
+                    text.characterSpacing = 3f;
+                    text.textWrappingMode = TextWrappingModes.NoWrap;
+                }
+            }
+            var rect = refreshButton.GetComponent<RectTransform>();
+            UIFactory.Place(rect, new Vector2(0.5f, 0f), new Vector2(0f, -RefreshButtonGap),
+                new Vector2(Mathf.Min(260f, root.sizeDelta.x - 20f), RefreshButtonHeight));
+            rect.pivot = new Vector2(0.5f, 1f);
+            rect.anchoredPosition = new Vector2(0f, -RefreshButtonGap);
+            rect.SetAsLastSibling();
+            UIFactory.ExpandHitArea(rect, rect.sizeDelta.x, UIFactory.Touch);
+        }
+
+        /// <summary>
+        /// Shows or hides the refresh pill and sets how it reads. <paramref name="icon"/>
+        /// null keeps the refresh arrow; <paramref name="enabled"/> false dims it.
+        /// </summary>
+        public void SetRefreshState(bool visible, bool enabled, Sprite icon, string label, Color tint)
+        {
+            if (!visible)
+            {
+                if (refreshButton != null) refreshButton.gameObject.SetActive(false);
+                return;
+            }
+            EnsureRefreshButton();
+            refreshButton.gameObject.SetActive(true);
+            refreshButton.interactable = enabled;
+            var image = refreshButton.GetComponent<Image>();
+            image.color = enabled ? new Color(tint.r * 0.22f, tint.g * 0.22f, tint.b * 0.22f, 0.96f)
+                : new Color(0.03f, 0.04f, 0.06f, 0.85f);
+            var iconImage = refreshButton.transform.Find("Icon")?.GetComponent<Image>();
+            if (iconImage != null)
+            {
+                iconImage.sprite = icon != null ? icon : ArtLibrary.IconRetry;
+                iconImage.color = enabled ? tint : UIFactory.InkDim;
+            }
+            var caption = refreshButton.transform.Find("Caption")?.GetComponent<TMP_Text>();
+            if (caption != null)
+            {
+                caption.text = label;
+                caption.color = enabled ? UIFactory.Ink : UIFactory.InkDim;
+            }
+        }
+
+        private void HandleRefreshClick()
+        {
+            if (interactive && !dealing) onRefreshRequested?.Invoke(this);
         }
 
         private void ApplyCompactChoice()

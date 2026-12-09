@@ -51,6 +51,8 @@ namespace AstroCrawler
                 return;
             }
             if (welcomeShownDay == WelcomeLogin.Today || !WelcomeLogin.CanClaimToday) return;
+            // FTUE: the calendar waits for the guided run and the first upgrade screen.
+            if (!FtueState.WelcomeAllowed) return;
             if (RewardsPopupOpen || StorePopupOpen || StarterPopupOpen || LoginPromptOpen || BaseDeckRevealOpen)
             {
                 welcomeMenuSince = -1f;

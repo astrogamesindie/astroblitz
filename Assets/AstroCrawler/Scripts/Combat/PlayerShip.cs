@@ -477,12 +477,20 @@ namespace AstroCrawler
         }
 
         /// <param name="towards">From the ship to what hit it; zero when unknown.</param>
+        /// <summary>
+        /// Scales every hit the ship takes. 1 in normal runs; the guided first
+        /// run (RunController.isTutorialRun) lowers it, and raises it for the
+        /// scripted ambush.
+        /// </summary>
+        public static float IncomingDamageScale = 1f;
+
         public void TakeDamage(float amount, Vector2 towards)
         {
             if (!isAlive || amount <= 0f || reviveProtection > 0f)
             {
                 return;
             }
+            amount *= IncomingDamageScale;
             if (SpecialProtected)
             {
                 AegisReflect(amount, towards);

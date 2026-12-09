@@ -37,7 +37,7 @@ namespace AstroCrawler
         /// older layout is rebuilt at runtime - correct, just slower to boot -
         /// until Tools > AstroCrawler > Reassar interface bakes the new one.
         /// </summary>
-        public const int LayoutVersion = 36;
+        public const int LayoutVersion = 37;
 
         private RunController run;
         private GameConfig config;
@@ -222,6 +222,7 @@ namespace AstroCrawler
             BuildReleaseAccess();
             BuildSpecialControl();
             BuildUpdateScreen();
+            InitializeFtue();
             RefreshLanguage();
 
             run.onPhaseChanged += HandlePhaseChanged;
@@ -276,6 +277,8 @@ namespace AstroCrawler
                 widget.onClicked += HandleEvolutionChoice;
                 widget.onInfoRequested -= HandleEvolutionInfo;
                 widget.onInfoRequested += HandleEvolutionInfo;
+                widget.onRefreshRequested -= HandleEvolutionRefresh;
+                widget.onRefreshRequested += HandleEvolutionRefresh;
             }
 
             if (upgradeDetailsCard != null)
@@ -503,6 +506,7 @@ namespace AstroCrawler
             TickAccountRow();
             TickWelcome();
             TickStarterPack();
+            TickFtue();
         }
 
         // ------------------------------------------------------------------

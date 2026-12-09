@@ -245,7 +245,183 @@ O modo não é salvo entre sessões (igual ao comportamento anterior do Infinito
   "0 / 10 NÍVEIS CONCLUÍDOS", e o Infinito e o Esquadrão mostram só
   "RECORDE …".
 
+## Troca (refresh) de cartas na escolha de melhoria
+
+Regras de design:
+
+- **Por carta:** cada carta da escolha de melhoria tem um botão "TROCAR"
+  embaixo dela. Ele troca só aquela carta, e as outras ficam.
+- **Custo:** a primeira troca de cada tela de escolha é **grátis**
+  (`RunController.FreeCardRefreshesPerPick` = 1). Cada troca seguinte custa
+  **um anúncio premiado**. O contador zera a cada nova escolha (cada nível
+  ganho).
+- **Premium (anúncios removidos):** troca sem vídeo e sem limite, como as
+  outras recompensas em vídeo (`PremiumRewards`).
+- **Sorteio:** a carta nova sai do pool da run, nunca já no nível máximo e
+  nunca igual a uma carta que está na tela (incluindo a que saiu). Se não
+  houver outra carta possível, o botão some.
+- **Fora da troca:** a escolha de nave aliada do Esquadrão.
+- **Sem anúncio carregado:** o botão mostra "SEM VÍDEO", e um toque pede um
+  novo anúncio (`AndroidAds.RetryLoading`). Enquanto um vídeo toca, os botões
+  ficam desativados.
+- **Segurança:** a recompensa do anúncio só troca a carta se a tela ainda for
+  a mesma escolha e a carta paga ainda estiver no mesmo lugar.
+
+Implementação:
+
+- `Cards/CardSystem.cs`: `RefreshesThisPick` (zera em `PrepareChoices`),
+  `CanRefresh(index)` e `RefreshChoice(index)`.
+- `Game/RunController.cs`: `FreeCardRefreshLeft`, `CanRefreshChoice(index)`
+  (só em `UpgradeSelection` e fora da escolha de aliada) e
+  `RefreshChoice(index)`.
+- `UI/CardWidget.cs`: botão `Refresh`, criado na hora (`EnsureRefreshButton`),
+  com `SetRefreshState` e o evento `onRefreshRequested`.
+- `UI/GameUI.Run.cs`: `HandleEvolutionRefresh` decide entre grátis, premium e
+  anúncio; `ApplyEvolutionRefresh` troca a carta e a anima;
+  `RefreshEvolutionRefreshButtons` define o rótulo de cada botão: "TROCAR ·
+  GRÁTIS" (verde), "▶ TROCAR" (anúncio), "TROCAR" (premium) ou "SEM VÍDEO". O
+  layout reserva a faixa do botão abaixo das cartas.
+- `UI/GameUI.Ads.cs`: `RefreshAdControls` atualiza os botões quando um
+  anúncio carrega ou termina.
+- `GameUI.LayoutVersion` passou para 37.
+
+## FTUE (primeira experiência do jogador)
+
+Segue a proposta "Astro Blitz — Proposta de FTUE e retenção D1/D3/D7" (fases 1
+e 2), **mantendo o calendário de boas-vindas de 5 dias**.
+
+### Quem vê
+
+- `FtueState.EnsureInitialized` (chamado no `Bind`): quem tem qualquer
+  progresso (um nível vencido, um atributo comprado ou uma recompensa de
+  boas-vindas resgatada) é veterano e não vê a FTUE. Os demais começam com
+  `TutorialDoneKey` = 0 e `MenuStepKey` = 0.
+- `TutorialDoneKey` e `MenuStepKey` vão no `ProgressSnapshot`, ou seja, para
+  a nuvem. As lições concluídas (`LessonsKey`), o dia de instalação e o
+  contador de resultados ficam só no aparelho.
+- O "ZERAR ATRIBUTOS" do editor apaga as chaves e faz a FTUE começar de novo,
+  com as lições zeradas.
+
+### Partida tutorial (`RunController.isTutorialRun`, `UI/GameUI.Ftue.cs`)
+
+- Ao abrir o app, quem tem a FTUE pendente entra direto no Nível 1 da Campanha
+  com a Vanguarda-7 (`TickFtueAutoStart`, uma vez por abertura). Se perder,
+  volta ao menu, e o JOGAR no Nível 1 com a Vanguarda-7 refaz a partida
+  tutorial.
+- Diferenças da partida tutorial:
+  - não há escolha de nível 1: a primeira escolha vem no nível 2;
+  - dano recebido a 60% (`PlayerShip.IncomingDamageScale`);
+  - chefe com 60% da vida (`CombatWorld.bossHealthScale`).
+- **Lições** (camada de destaque: anel pulsando, seta e uma frase; não
+  bloqueia toques):
+  1. Onda 1, início: "Sua nave atira sozinha. Sobreviva!" por 3,5 s.
+  2. Onda 1, a partir de 8 s com inimigos na tela e a habilidade pronta: o
+     jogo cai para 10% da velocidade e aponta o botão de habilidade até o
+     toque. Pausa, velocidade e "PULAR TUTORIAL" ficam escondidos até aqui.
+  3. 1ª escolha: cartas fixas (Tiros Extras, Cadência Aumentada, Escudo
+     Recarregável), sem botão TROCAR, com a dica "Subiu de nível! Escolha uma
+     melhoria."
+  4. 2ª escolha: Cura por Abate, Tiros Perfurantes e Mísseis. O TROCAR da Cura
+     por Abate é apontado, e a troca traz a primeira possível entre Buraco
+     Negro, Chance Crítica e Sobrecarga Mais Rápida.
+  5. Onda 6: aviso "EMBOSCADA!". Após 2 s, entram 10 interceptores e o dano
+     recebido vai a 8×; após mais 6 s, a derrota é forçada. A tela de derrota
+     mostra só "REVIVER · GRÁTIS", que revive sem anúncio, limpa os inimigos
+     (`CombatWorld.RemoveEnemy`) e volta o dano a 60%. Não acontece se o
+     reviver da partida já foi usado.
+  6. Chefe (onda 10): com a habilidade pronta, câmera lenta por até 4 s
+     apontando a habilidade.
+- Vencer marca a FTUE como concluída (`FtueState.MarkTutorialDone`).
+  "PULAR TUTORIAL" também conclui e volta ao menu, com o Nível 1 ainda por
+  vencer.
+
+### Telas do menu, em ordem (`FtueState.MenuStep`)
+
+| Passo | Alvo | Frase | Conclui quando |
+| --- | --- | --- | --- |
+| Upgrades | bloco UPGRADES | "Fique mais forte para sempre: melhore sua nave." | a tela abre |
+| Welcome | — | (o calendário de boas-vindas abre sozinho) | o dia é resgatado |
+| BaseDeck | bloco DECK BASE | "Sua carta nova já está no deck base." | a tela abre |
+| Play | JOGAR | "Próximo: Nível 2. Vamos lá!" | o JOGAR é tocado |
+| AfterLevel2 | — | — | a Vanguarda-7 vence o Nível 2 |
+| Ships | bloco NAVES | "No 5º dia de login você ganha créditos para uma nave nova." | a tela abre |
+| Daily | presente diário (a partir do D1) | "Seu presente diário chegou." | o presente abre |
+| Squadron | botão de modo (a partir do D1) | "Novo modo: monte sua esquadrilha." | a página de modos abre |
+
+### O que fica segurado
+
+- **Calendário de boas-vindas:** depois da tela de upgrades
+  (`FtueState.WelcomeAllowed`).
+- **Login ("Salve seu progresso") e oferta inicial:** depois de vencer o
+  Nível 2 (`FtueState.AfterLevel2`). O relógio de 24 h da oferta só começa a
+  partir daí (`StarterPack.OfferAllowed`).
+- **Notas da versão:** não abrem sozinhas enquanto a FTUE está pendente.
+- **Intersticial depois do resultado:** nunca no dia da instalação; nos dias
+  seguintes, só a partir do 3º resultado do dia
+  (`FtueState.CountResultAndAllowInterstitial`).
+- **Cartão "Amanhã":** ao voltar ao menu depois de uma partida, com o dia já
+  resgatado e o calendário não terminado, aparece por 5 s, por exemplo
+  "Amanhã: 500 créditos. Libera em 05:12."
+
+### Fora desta etapa (fase 3 da proposta e itens sem suporte no projeto)
+
+- Missões diárias, baú de 3 dias, barra de progresso da nave nova, segunda
+  chance da oferta inicial e recompensa do ranking semanal: sistemas novos.
+- Notificações push: o projeto não tem o pacote de notificações.
+- Eventos de analytics `ftue_*`: o projeto não tem Firebase Analytics.
+- Bônus de 200 créditos pelo login: o login baixa o progresso da nuvem, que
+  pode sobrescrever os créditos locais; precisa de desenho próprio.
+
 ## Histórico
+
+### 08/12/2026 — FTUE: partida tutorial e apresentação do menu
+
+- **Pedido do usuário:** aplicar a proposta de FTUE mantendo o calendário de
+  5 dias.
+- **Alteração:** ver a seção "FTUE".
+- **Arquivos:**
+  - novos: `Game/FtueState.cs` e `UI/GameUI.Ftue.cs`;
+  - alterados: `Game/RunController.cs`, `Game/ProgressSnapshot.cs`,
+    `Game/StarterPack.cs`, `Combat/PlayerShip.cs`, `Combat/CombatWorld.cs`,
+    `Cards/CardSystem.cs` (`PrepareChoicesFrom` e o `RefreshChoice` com lista
+    preferida), `UI/CardWidget.cs`, `UI/GameUI.cs`, `UI/GameUI.Run.cs`,
+    `UI/GameUI.Hud.cs`, `UI/GameUI.Ads.cs`, `UI/GameUI.Menu.cs`,
+    `UI/GameUI.Welcome.cs`, `UI/GameUI.Rewards.cs`, `UI/GameUI.Starter.cs` e
+    `UI/GameUI.ReleaseNotes.cs`.
+  - Os `.meta` dos arquivos novos são gerados pelo Unity.
+- **Validação executada:** compilação com o Roslyn do Unity (`.rsp` atual do
+  editor com os dois arquivos novos), sem erros.
+
+  **Não** testado em jogo: o Unity estava fechado.
+- **Pendências:**
+  - Testar a FTUE inteira no editor: "ZERAR ATRIBUTOS", depois a partida
+    tutorial, a vitória, cada passo do menu e o Nível 2.
+  - Testar o reviver grátis e a derrota forçada da emboscada.
+  - Conferir a posição da camada de destaque em retrato e paisagem.
+
+### 08/12/2026 — Troca de cartas na escolha de melhoria
+
+- **Pedido do usuário:** um refresh individual por carta na escolha de
+  melhoria da partida, com uma troca grátis e as outras pagas com anúncio.
+- **Decisões de design** (ver a seção "Troca (refresh) de cartas"):
+  - a troca grátis vale por tela de escolha, não por run;
+  - as trocas por anúncio não têm limite;
+  - o Premium troca sem vídeo;
+  - a escolha de aliada fica de fora.
+- **Arquivos:** `Assets/AstroCrawler/Scripts/Cards/CardSystem.cs`,
+  `Game/RunController.cs`, `UI/CardWidget.cs`, `UI/GameUI.Run.cs`,
+  `UI/GameUI.Ads.cs` e `UI/GameUI.cs`.
+- **Validação executada:** compilação com o Roslyn do Unity (`.rsp` atual do
+  editor), sem erros.
+
+  **Não** testado em jogo: o Unity estava fechado.
+- **Pendências:**
+  - testar no editor a troca grátis, o rótulo mudando para anúncio e o
+    layout em retrato e paisagem;
+  - testar o anúncio num aparelho ou com a prévia de anúncios do editor;
+  - acompanhar quantas trocas por anúncio os jogadores fazem, para decidir se
+    vale um limite por escolha;
+  - assar a cena de novo (Tools > AstroCrawler > Reassar interface).
 
 ### 08/12/2026 — Retrato: JOGAR das fases, hangar, HUD e página de modos
 

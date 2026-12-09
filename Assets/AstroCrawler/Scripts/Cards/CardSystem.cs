@@ -111,9 +111,13 @@ namespace AstroCrawler
             return acquired.TryGetValue(cardId, out level) ? level : 0;
         }
 
+        /// <summary>Card refreshes used on the choices on screen; PrepareChoices resets it.</summary>
+        public int RefreshesThisPick { get; private set; }
+
         public void PrepareChoices()
         {
             choices.Clear();
+            RefreshesThisPick = 0;
             var shuffled = new List<CardDefinition>();
             for (var i = 0; i < pool.Count; i++)
             {
@@ -127,6 +131,84 @@ namespace AstroCrawler
             {
                 choices.Add(new RuntimeCard(nextInstanceId++, shuffled[i], this));
             }
+        }
+
+        /// <summary>
+        /// Deals the choices from <paramref name="ids"/>, in that order, skipping
+        /// any not in the pool or already maxed; the random draw fills what is
+        /// left. The guided first run uses it for its scripted picks.
+        /// </summary>
+        public void PrepareChoicesFrom(IList<string> ids)
+        {
+            PrepareChoices();
+            if (ids == null || ids.Count == 0) return;
+            var picked = new List<CardDefinition>();
+            for (var i = 0; i < ids.Count && picked.Count < ChoiceCount; i++)
+            {
+                var definition = pool.Find(card => card.id == ids[i]);
+                if (definition != null && UpgradeLevel(definition.id) < MaxUpgradeLevel && !picked.Contains(definition))
+                    picked.Add(definition);
+            }
+            if (picked.Count == 0) return;
+            // Keep random cards for the slots the list could not fill, without repeats.
+            for (var i = 0; i < choices.Count && picked.Count < ChoiceCount; i++)
+                if (!picked.Contains(choices[i].definition)) picked.Add(choices[i].definition);
+            choices.Clear();
+            for (var i = 0; i < picked.Count; i++) choices.Add(new RuntimeCard(nextInstanceId++, picked[i], this));
+        }
+
+        /// <summary>
+        /// Cards that could replace one of the choices: not maxed, and not one
+        /// already on screen (the one leaving included, so it never comes back
+        /// as itself).
+        /// </summary>
+        private List<CardDefinition> RefreshCandidates()
+        {
+            var candidates = new List<CardDefinition>();
+            for (var i = 0; i < pool.Count; i++)
+            {
+                var definition = pool[i];
+                if (UpgradeLevel(definition.id) >= MaxUpgradeLevel) continue;
+                var onScreen = false;
+                for (var c = 0; c < choices.Count; c++)
+                {
+                    if (choices[c].definition.id == definition.id) { onScreen = true; break; }
+                }
+                if (!onScreen) candidates.Add(definition);
+            }
+            return candidates;
+        }
+
+        /// <summary>Whether the choice at <paramref name="index"/> can be swapped for another card.</summary>
+        public bool CanRefresh(int index)
+        {
+            return index >= 0 && index < choices.Count && RefreshCandidates().Count > 0;
+        }
+
+        /// <summary>
+        /// Swaps one choice for a random card that is not on screen, in the same
+        /// slot. The other choices stay. Counts towards RefreshesThisPick.
+        /// </summary>
+        public bool RefreshChoice(int index, IList<string> preferred = null)
+        {
+            if (index < 0 || index >= choices.Count) return false;
+            var candidates = RefreshCandidates();
+            if (candidates.Count == 0) return false;
+            candidates.Shuffle();
+            var next = candidates[0];
+            // The guided first run promises a strong card: the first preferred
+            // one that can come up wins over the random draw.
+            if (preferred != null)
+            {
+                for (var i = 0; i < preferred.Count; i++)
+                {
+                    var match = candidates.Find(card => card.id == preferred[i]);
+                    if (match != null) { next = match; break; }
+                }
+            }
+            choices[index] = new RuntimeCard(nextInstanceId++, next, this);
+            RefreshesThisPick++;
+            return true;
         }
 
         public bool Acquire(RuntimeCard chosen)

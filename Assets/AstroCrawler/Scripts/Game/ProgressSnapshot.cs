@@ -65,6 +65,8 @@ namespace AstroCrawler
             text(ReleaseNotesState.RewardKey);
             number(EndlessScore.BestKey);
             number(StarterPack.GrantedKey);
+            number(FtueState.TutorialDoneKey);
+            number(FtueState.MenuStepKey);
             text(StarterPack.ShipKey);
             for (var stage = 0; stage < StageCatalog.Count; stage++) number("AstroCrawler.StageCleared.v1." + stage);
 

@@ -597,6 +597,7 @@ namespace AstroCrawler
 
         private void OpenMenuSection(MenuSection section)
         {
+            FtueMenuSectionOpened(section);
             if (section == MenuSection.Play)
             {
                 StartSelectedShip();
@@ -1325,6 +1326,8 @@ namespace AstroCrawler
                 if (LoginPromptOpen) loginPrompt.gameObject.SetActive(false);
                 return;
             }
+            // FTUE: the login request waits until level 2 is won.
+            if (!FtueState.AfterLevel2) return;
             if (!account.Ready || account.Busy || !account.CanSignIn || account.LoginPromptDismissed ||
                 run.phase != RunPhase.ShipSelection || mainMenu == null || !mainMenu.gameObject.activeInHierarchy ||
                 RewardsPopupOpen || StorePopupOpen || StarterPopupOpen || LoginPromptOpen || WelcomePopupOpen) return;

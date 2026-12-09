@@ -42,6 +42,9 @@ namespace AstroCrawler
         /// </summary>
         public float healthScale = 1f;
 
+        /// <summary>Extra health scale for the boss only (the guided first run lowers it).</summary>
+        public float bossHealthScale = 1f;
+
         /// <summary>
         /// Raised for every enemy death. The bool says whether the kill came from
         /// player damage (as opposed to crashing into the hull), which decides
@@ -136,7 +139,8 @@ namespace AstroCrawler
             }
 
             var enemy = Acquire();
-            enemy.Setup(definition, this, position, healthScale);
+            enemy.Setup(definition, this, position,
+                healthScale * (kind == EnemyKind.AberrantCore ? bossHealthScale : 1f));
             enemies.Add(enemy);
 
             if (enemy.isBoss)
@@ -186,6 +190,17 @@ namespace AstroCrawler
         }
 
         /// <summary>Called by Enemy.Despawn once it has been taken out of play.</summary>
+        /// <summary>
+        /// Takes an enemy out of the fight without a death: no XP, no
+        /// fragments, no kill events (the guided run's revive clears its swarm).
+        /// </summary>
+        public void RemoveEnemy(Enemy enemy)
+        {
+            if (enemy == null || !enemies.Remove(enemy)) return;
+            bosses.Remove(enemy);
+            enemy.Despawn();
+        }
+
         public void Recycle(Enemy enemy)
         {
             if (enemy == null)

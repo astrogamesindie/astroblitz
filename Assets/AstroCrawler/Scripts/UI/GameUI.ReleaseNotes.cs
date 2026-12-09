@@ -60,6 +60,8 @@ namespace AstroCrawler
 
         private void OpenPendingReleaseNotes()
         {
+            // FTUE: a new player meets the game first; the notes wait for the next launch.
+            if (!FtueState.StartupPopupsAllowed) return;
             if (ReleaseNotesState.Pending && run != null && run.phase == RunPhase.ShipSelection) OpenReleaseNotes();
         }
 

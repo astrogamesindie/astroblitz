@@ -76,6 +76,8 @@ namespace AstroCrawler
         private void WatchReviveAd()
         {
             if (run == null || !run.CanRevive) return;
+            // The guided first run revives for free (FTUE).
+            if (TryTutorialRevive()) return;
             if (PremiumRewards) { run.ReviveFromReward(); return; }
             if (ads == null) return;
             if (!ads.CanReward) { ads.RetryLoading(); return; }
@@ -92,7 +94,9 @@ namespace AstroCrawler
             {
                 if (this != null && run == expected && run.phase == phase) navigation();
             };
-            if (ads != null) ads.ShowInterstitialThen(proceed);
+            FtueRunEnded();
+            // No interstitial on the install day, nor before the day's third result (FTUE).
+            if (ads != null && FtueState.CountResultAndAllowInterstitial()) ads.ShowInterstitialThen(proceed);
             else proceed();
         }
 
@@ -190,6 +194,10 @@ namespace AstroCrawler
         private void RefreshAdControls()
         {
             if (ads == null) return;
+            // A video loaded or finished while the upgrade pick is open: the
+            // card refresh pills read "SEM VÍDEO" / play accordingly.
+            if (evolutionScreen != null && evolutionScreen.gameObject.activeInHierarchy)
+                RefreshEvolutionRefreshButtons();
             var premium = PremiumRewards;
             var eligible = run != null && run.CanRevive && (premium || ads.Supported && AdsPolicy.CanShowAds);
             if (reviveAdButton != null)

@@ -684,6 +684,7 @@ namespace AstroCrawler
 
         private void HandleWaveStarted(WaveDefinition wave)
         {
+            if (run.waveIndex == 1) ResetTutorialRunState();
             if (JuiceDirector.Instance != null)
             {
                 JuiceDirector.Instance.ClearNumbers();

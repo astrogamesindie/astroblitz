@@ -51,7 +51,13 @@ namespace AstroCrawler
         }
 
         /// <summary>The menu button shows while the offer runs and nothing was bought.</summary>
-        public static bool OfferVisible => !Granted && !ShipPurchases.OwnsStarter && Remaining() > TimeSpan.Zero;
+        /// <summary>
+        /// Not before the FTUE allows it (after level 2 is won): Remaining()
+        /// starts the 24 h on its first call, so it must not even be asked earlier.
+        /// </summary>
+        public static bool OfferAllowed => FtueState.AfterLevel2 || Granted || ShipPurchases.OwnsStarter;
+
+        public static bool OfferVisible => OfferAllowed && !Granted && !ShipPurchases.OwnsStarter && Remaining() > TimeSpan.Zero;
 
         public static string Clock(TimeSpan left)
         {

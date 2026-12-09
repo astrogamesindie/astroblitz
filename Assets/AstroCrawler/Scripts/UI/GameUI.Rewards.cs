@@ -246,6 +246,7 @@ namespace AstroCrawler
         private void OpenRewardsPopup()
         {
             if (rewardsPopup == null) return;
+            FtueRewardsOpened();
             RefreshRewards();
             rewardsPopup.gameObject.SetActive(true);
             rewardsPopup.SetAsLastSibling();

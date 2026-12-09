@@ -72,6 +72,66 @@ namespace AstroCrawler
         }
 
         // ------------------------------------------------------------------
+        // Guided first run (FTUE)
+        // ------------------------------------------------------------------
+
+        /// <summary>
+        /// The new player's first run: Campaign level 1 with the free ship
+        /// while FtueState.TutorialPending. It plays the normal stage with a
+        /// script on top (GameUI.Ftue): no level-1 pick, softer hits, a weaker
+        /// boss, scripted picks, a scripted ambush and a free revive.
+        /// </summary>
+        public bool isTutorialRun { get; private set; }
+
+        /// <summary>Hits taken in the guided run, and during its ambush.</summary>
+        public const float TutorialDamageScale = 0.6f;
+        public const float TutorialAmbushDamageScale = 8f;
+        public const float TutorialBossHealthScale = 0.6f;
+
+        /// <summary>The guided run's picks, in order (missing or locked cards are filled at random).</summary>
+        public static readonly string[] TutorialFirstPick = { "double_attack", "engine_overload", "shield" };
+        public static readonly string[] TutorialSecondPick = { "battle_fury", "piercing_shot", "missiles" };
+
+        /// <summary>The card the refresh lesson asks the player to swap (Cura por Abate: nothing to heal yet).</summary>
+        public const string TutorialSwapCard = "battle_fury";
+
+        /// <summary>What the refresh lesson's swap brings in, first that can come up.</summary>
+        public static readonly string[] TutorialSwapInto = { "black_hole", "wild_volley", "overdrive_recharge" };
+
+        /// <summary>Card picks made in this guided run (1 = the first).</summary>
+        public int tutorialPick { get; private set; }
+
+        /// <summary>The scripted ambush: an interceptor swarm from every side, hitting hard.</summary>
+        public void TutorialAmbush()
+        {
+            if (!isTutorialRun || phase != RunPhase.WaveInProgress || ship == null || !ship.isAlive) return;
+            PlayerShip.IncomingDamageScale = TutorialAmbushDamageScale;
+            for (var i = 0; i < 10; i++) world.SpawnOnRing(EnemyKind.Interceptor);
+        }
+
+        /// <summary>Ends the ambush in a defeat if the swarm has not done it yet (the lesson is the revive).</summary>
+        public void TutorialForceDefeat()
+        {
+            if (!isTutorialRun || phase != RunPhase.WaveInProgress || ship == null || !ship.isAlive) return;
+            ship.TakeDamage(ship.maxHp * 4f / Mathf.Max(0.01f, PlayerShip.IncomingDamageScale));
+        }
+
+        /// <summary>The guided run revives for free, once, and clears the swarm.</summary>
+        public bool TutorialRevive()
+        {
+            if (!isTutorialRun || !CanRevive) return false;
+            PlayerShip.IncomingDamageScale = TutorialDamageScale;
+            // A copy: despawning takes the enemy out of the world's list.
+            var swarm = new System.Collections.Generic.List<Enemy>(world.Enemies);
+            for (var i = 0; i < swarm.Count; i++)
+            {
+                var enemy = swarm[i];
+                if (enemy != null && enemy.isAlive && !enemy.isBoss) world.RemoveEnemy(enemy);
+            }
+            return ReviveFromReward();
+        }
+
+        // ------------------------------------------------------------------
         // Squadron
         // ------------------------------------------------------------------
 
@@ -134,6 +194,34 @@ namespace AstroCrawler
             return wingmanOffers.Count > 0;
         }
 
+        // ------------------------------------------------------------------
+        // Upgrade card refresh
+        // ------------------------------------------------------------------
+
+        /// <summary>
+        /// Card refreshes that cost nothing on each upgrade pick screen; every
+        /// one after that costs a rewarded ad (GameUI). Resets on the next pick.
+        /// </summary>
+        public const int FreeCardRefreshesPerPick = 1;
+
+        /// <summary>The next refresh on this pick screen is free.</summary>
+        public bool FreeCardRefreshLeft => cards.RefreshesThisPick < FreeCardRefreshesPerPick;
+
+        /// <summary>The upgrade choice at <paramref name="index"/> can be swapped now.</summary>
+        public bool CanRefreshChoice(int index)
+        {
+            return phase == RunPhase.UpgradeSelection && !isWingmanPick && cards.CanRefresh(index);
+        }
+
+        /// <summary>Swaps one upgrade choice for another card (the UI settles the cost first).</summary>
+        public bool RefreshChoice(int index)
+        {
+            if (!CanRefreshChoice(index)) return false;
+            // The guided run's lesson swap is promised a strong card.
+            var preferred = isTutorialRun && cards.Choices[index].definition.id == TutorialSwapCard ? TutorialSwapInto : null;
+            return cards.RefreshChoice(index, preferred);
+        }
+
         /// <summary>Prepares the next pick: a wingman on every SquadronPickEvery-th level, else upgrades.</summary>
         private bool PrepareNextPick()
         {
@@ -142,6 +230,12 @@ namespace AstroCrawler
             {
                 isWingmanPick = true;
                 return true;
+            }
+            if (isTutorialRun)
+            {
+                tutorialPick++;
+                if (tutorialPick == 1) { cards.PrepareChoicesFrom(TutorialFirstPick); return cards.Choices.Count > 0; }
+                if (tutorialPick == 2) { cards.PrepareChoicesFrom(TutorialSecondPick); return cards.Choices.Count > 0; }
             }
             cards.PrepareChoices();
             return cards.Choices.Count > 0;
@@ -263,6 +357,9 @@ namespace AstroCrawler
 
         /// <summary>True when the run that just ended beat its stage for the first time.</summary>
         public bool stageNewlyCleared { get; private set; }
+        /// <summary>This run's one revive was already used.</summary>
+        public bool reviveSpent => reviveUsed;
+
         public bool CanRevive => !isInfinite && phase == RunPhase.Defeat && !reviveUsed && ship != null && !ship.isAlive;
 
         public float runDuration
@@ -441,6 +538,18 @@ namespace AstroCrawler
             effects.AttachRun(ship, cards);
             if (isSquadron) wing = SquadronWing.Create(world, effects);
 
+            isTutorialRun = FtueState.TutorialPending && mode == RunMode.Campaign && stageIndex == 0 &&
+                definition.id == ShipUnlocks.FreeShipId;
+            PlayerShip.IncomingDamageScale = isTutorialRun ? TutorialDamageScale : 1f;
+            world.bossHealthScale = isTutorialRun ? TutorialBossHealthScale : 1f;
+            if (isTutorialRun)
+            {
+                // Play before reading: the guided run starts on the fight; the
+                // first pick comes with level 2.
+                StartNextWave();
+                return;
+            }
+
             // Level 1 comes with a pick, so no ship meets wave 1 bare.
             cards.PrepareChoices();
             if (cards.Choices.Count == 0)
@@ -472,6 +581,10 @@ namespace AstroCrawler
             nextWaveTimer = -1f;
             bossDropsGiven = 0;
             reviveUsed = false;
+            isTutorialRun = false;
+            tutorialPick = 0;
+            PlayerShip.IncomingDamageScale = 1f;
+            if (world != null) world.bossHealthScale = 1f;
             runCreditsPaid = 0;
             completedWaves = 0;
             stageNewlyCleared = false;
@@ -721,6 +834,7 @@ namespace AstroCrawler
             RecordEndlessScore();
             if (victory)
             {
+                if (isTutorialRun) FtueState.MarkTutorialDone();
                 stageNewlyCleared = StageProgress.MarkCleared(shipDefinition.id, stageIndex);
                 // Persist immediately in case the app closes on the result screen,
                 // without changing stageIndex used by results/rewards/PlayNextLevel.

@@ -267,6 +267,16 @@ namespace AstroCrawler
             if (this == null || starterMenuButton == null) return;
             var store = ShipPurchases.Instance;
             var granted = StarterPack.Granted;
+            // During the FTUE the offer stays hidden and its clock unstarted.
+            if (!StarterPack.OfferAllowed)
+            {
+                if (starterMenuButton.gameObject.activeSelf)
+                {
+                    starterMenuButton.gameObject.SetActive(false);
+                    LayoutMenuCorners();
+                }
+                return;
+            }
             var left = StarterPack.Remaining();
             starterMenuButton.gameObject.SetActive(StarterPack.OfferVisible);
             LayoutMenuCorners();
