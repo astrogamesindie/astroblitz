@@ -442,7 +442,73 @@ e 2), **mantendo o calendário de boas-vindas de 5 dias**.
   | Orbe disparado pelo chefe (`Enemy.Boss`) | `BossShot`: `Glitch_14` com tom 0,85 (antes o `MissileLaunch` do jogador) |
   | Carta Mira (`EffectRunner.Arsenal`) | `TargetMarked`: `Ring_Pitched_Down` com tom 1,5 (antes o `Select` do menu) |
 
+## Conta e ranking: login pelo Play Games no Android
+
+- **Android com `androidWebClientId` preenchido** em
+  `Resources/AstroCrawler/GameServices.json`: o botão LOGAR (Ajustes e pop-up
+  "Salve seu progresso") entra pelo Play Games, sem navegador.
+  `AstroGames.requestServerAccess` garante o login no Play Games (abre a folha
+  do Play Games só se o jogador não estiver conectado) e pede um código de
+  servidor de uso único; `AccountService.OnPlayGamesCode` troca o código em
+  `AuthenticationService.SignInWithGooglePlayGamesAsync` e segue o fluxo de
+  save na nuvem de sempre. O mesmo login do Play Games é o do ranking do Modo
+  Infinito (`Leaderboards`), que continua entrando sozinho ao abrir o jogo.
+- Em Ajustes, abaixo de CONTA, aparece o nome do Play Games (guardado na mesma
+  chave do e-mail, `AstroCrawler.Account.v1.email`).
+- **Quem já tem conta Unity** (login pelo navegador) continua nela. Enquanto
+  estiver conectado no Android, o jogo vincula o Play Games a essa conta uma
+  vez, em silêncio (`LinkPlayGamesInBackground`, marca
+  `AstroCrawler.Account.v1.playGamesLinked.<playerId>`); depois disso, entrar
+  pelo Play Games abre o mesmo save. Se esse Play Games já pertence a outra
+  conta, nada muda.
+- **Sair:** encerra a conta do jogo; o Play Games v2 não tem logout, então o
+  ranking continua conectado e LOGAR volta à mesma conta com um toque.
+- **Sem `androidWebClientId`** (ou no iOS): login Unity pelo navegador, como
+  antes. O ranking não depende desse campo.
+- **Configuração fora do jogo (pendente, usuário):** credencial "Servidor de
+  jogo" no Play Console (Play Games Services → Configuração → Credenciais)
+  com um cliente OAuth do tipo "Aplicativo da Web"; no Unity Dashboard,
+  Player Management → Identity providers → Google Play Games com o ID e a
+  chave secreta desse cliente; copiar o ID do cliente para
+  `androidWebClientId` (feito em 09/12/2026).
+
 ## Histórico
+
+### 09/12/2026 — ID do cliente Web do Play Games cadastrado
+
+- `GameServices.json`: `androidWebClientId` preenchido com o cliente OAuth
+  "Aplicativo da Web" informado pelo usuário (diferente do cliente Android
+  `...enta9s741...`, que fica só no Play Console). Com isso, no Android, o
+  login da conta passa a ser pelo Play Games.
+- Segundo o usuário, o provedor Google Play Games foi configurado no Unity
+  Dashboard (não conferido por mim). Pendências: build nova e teste em
+  aparelho com conta testadora; conferir se o SHA-1 do cliente Android é o da
+  chave de assinatura do app.
+
+### 08/12/2026 — Login da conta pelo Play Games no Android
+
+- **Pedido do usuário:** login do jogo pelo Play Games na build Android, para
+  os jogadores aparecerem no ranking. Escolha: o Play Games passa a ser o
+  login da conta (save na nuvem) no Android, não só do ranking.
+- **Arquivos:** `Assets/Plugins/Android/AstroGames.java`
+  (`requestServerAccess`, evento `serverAuth`), `Scripts/Game/Leaderboards.cs`
+  (`androidWebClientId`, `CanProvideServerAuth`, `RequestServerAuthCode`),
+  `Scripts/Game/AccountService.cs` (login e vínculo pelo Play Games),
+  `Resources/AstroCrawler/GameServices.json` (campo `androidWebClientId`
+  vazio). Cópias anteriores em `_Archive/Login_PlayGames_2026-12-08/`.
+- **Validação executada:** `Assembly-CSharp` compilado na Unity 6000.3.14f1
+  com os defines do Android (`UNITY_ANDROID`, sem `UNITY_EDITOR`), sem erros.
+  O Java **não** foi compilado (só num build Gradle) e nada foi testado em
+  aparelho.
+- **Pendências:** configurar o cliente Web no Play Console e no Unity
+  Dashboard e preencher `androidWebClientId` (sem isso o comportamento é o de
+  antes); build nova e teste em aparelho com conta de testador; jogadores que
+  hoje estão **desconectados** de uma conta Unity, ao entrar pelo Play Games no
+  Android, recebem conta nova (o save antigo segue na conta Unity, acessível
+  pelo iOS). Sem textos novos: as frases do pop-up ("salvar seu progresso na
+  nuvem") continuam valendo.
+
+
 
 ### 08/12/2026 — FTUE: partida tutorial e apresentação do menu
 

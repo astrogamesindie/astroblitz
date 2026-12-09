@@ -36,6 +36,9 @@ namespace AstroCrawler
         {
             public string androidAppId;
             public string androidLeaderboardId;
+            // OAuth "Web application" client id of the Play Games game-server credential.
+            // With it, the game account (save in the cloud) signs in through Play Games.
+            public string androidWebClientId;
             public string iosLeaderboardId;
         }
 
@@ -46,6 +49,7 @@ namespace AstroCrawler
             public bool ok;
             public string name;
             public string error;
+            public string code;
             public List<Entry> entries;
             public Entry player;
         }
@@ -63,6 +67,9 @@ namespace AstroCrawler
         public bool Busy => Status == State.SigningIn || Status == State.Loading;
 
         private string leaderboardId = "";
+        private string webClientId = "";
+        private Action<string> serverAuthDone;
+        private float serverAuthStarted;
         private float operationStarted;
         private bool wantsTop;
 
@@ -94,6 +101,7 @@ namespace AstroCrawler
             var config = ReadConfig();
             leaderboardId = config == null ? "" : IsAndroid ? config.androidLeaderboardId : IsIos ? config.iosLeaderboardId : "";
             leaderboardId = (leaderboardId ?? "").Trim();
+            webClientId = IsAndroid && config != null ? (config.androidWebClientId ?? "").Trim() : "";
             if (!IsAndroid && !IsIos) Status = State.Unsupported;
             else if (string.IsNullOrEmpty(leaderboardId) || IsAndroid && string.IsNullOrWhiteSpace(config.androidAppId))
                 Status = State.NotConfigured;
@@ -118,6 +126,43 @@ namespace AstroCrawler
         public string PlatformName => IsIos ? "Game Center" : "Play Games";
 
         public bool Available => Status != State.NotConfigured && Status != State.Unsupported;
+
+        /// <summary>Android with Play Games and the web client id: the game account signs in through Play Games.</summary>
+        public bool CanProvideServerAuth => IsAndroid && Available && !string.IsNullOrEmpty(webClientId);
+
+        /// <summary>
+        /// One-time server auth code for Unity Authentication (SignInWithGooglePlayGamesAsync).
+        /// Interactive shows the Play Games sheet when the player is not signed in yet;
+        /// otherwise a signed-out player gets null. done always runs once (null = failure).
+        /// </summary>
+        public void RequestServerAuthCode(bool interactive, Action<string> done)
+        {
+            if (done == null) return;
+            if (!CanProvideServerAuth || serverAuthDone != null) { done(null); return; }
+            serverAuthDone = done;
+            serverAuthStarted = Time.realtimeSinceStartup;
+#if UNITY_ANDROID && !UNITY_EDITOR
+            try
+            {
+                EnsureBridge();
+                bridge.Call("requestServerAccess", webClientId, interactive);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning("[AstroCrawler] Play Games indisponível: " + exception.GetType().Name);
+                FinishServerAuth(null);
+            }
+#else
+            FinishServerAuth(null);
+#endif
+        }
+
+        private void FinishServerAuth(string code)
+        {
+            var done = serverAuthDone;
+            serverAuthDone = null;
+            done?.Invoke(string.IsNullOrEmpty(code) ? null : code);
+        }
 
         /// <summary>Interactive shows the platform's own sign-in sheet over the game.</summary>
         public void SignIn(bool interactive)
@@ -176,13 +221,7 @@ namespace AstroCrawler
 #if UNITY_ANDROID && !UNITY_EDITOR
             try
             {
-                if (bridge == null)
-                {
-                    using (var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
-                    using (var activity = player.GetStatic<AndroidJavaObject>("currentActivity"))
-                        bridge = new AndroidJavaObject("com.astrocrawler.games.AstroGames", activity,
-                            gameObject.name, leaderboardId);
-                }
+                EnsureBridge();
                 switch (method)
                 {
                     case "submit": bridge.Call("submit", value); break;
@@ -226,6 +265,16 @@ namespace AstroCrawler
 
 #if UNITY_IOS && !UNITY_EDITOR
         private bool iosConfigured;
+#endif
+#if UNITY_ANDROID && !UNITY_EDITOR
+        private void EnsureBridge()
+        {
+            if (bridge != null) return;
+            using (var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
+            using (var activity = player.GetStatic<AndroidJavaObject>("currentActivity"))
+                bridge = new AndroidJavaObject("com.astrocrawler.games.AstroGames", activity,
+                    gameObject.name, leaderboardId);
+        }
 #endif
 
         private void Fail()
@@ -290,6 +339,11 @@ namespace AstroCrawler
                     else if (Status == State.Loading) Status = State.Error;
                     wantsTop = false;
                     break;
+                case "serverAuth":
+                    // Never log the code: it is a one-time credential.
+                    if (!message.ok) Debug.LogWarning("[AstroCrawler] Play Games (conta): " + message.error);
+                    FinishServerAuth(message.ok ? message.code : null);
+                    return;
                 case "signedOut":
                     Status = State.SignedOut;
                     PlayerName = "";
@@ -305,6 +359,12 @@ namespace AstroCrawler
             {
                 Debug.LogWarning("[AstroCrawler] Ranking: tempo esgotado.");
                 Fail();
+            }
+            // The Play Games sheet may stay open a while; past two minutes the account gives up.
+            if (serverAuthDone != null && Time.realtimeSinceStartup - serverAuthStarted > 120f)
+            {
+                Debug.LogWarning("[AstroCrawler] Play Games (conta): tempo esgotado.");
+                FinishServerAuth(null);
             }
         }
 
@@ -322,6 +382,7 @@ namespace AstroCrawler
             if (bridge != null) { bridge.Call("dispose"); bridge.Dispose(); bridge = null; }
 #endif
             Changed = null;
+            FinishServerAuth(null);
             Instance = null;
         }
     }

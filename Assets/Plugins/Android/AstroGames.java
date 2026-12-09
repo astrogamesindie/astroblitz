@@ -5,12 +5,15 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
 import com.google.android.gms.games.AnnotatedData;
+import com.google.android.gms.games.AuthenticationResult;
+import com.google.android.gms.games.GamesSignInClient;
 import com.google.android.gms.games.LeaderboardsClient;
 import com.google.android.gms.games.PlayGames;
 import com.google.android.gms.games.PlayGamesSdk;
 import com.google.android.gms.games.leaderboard.LeaderboardScore;
 import com.google.android.gms.games.leaderboard.LeaderboardScoreBuffer;
 import com.google.android.gms.games.leaderboard.LeaderboardVariant;
+import com.google.android.gms.tasks.Task;
 import com.unity3d.player.UnityPlayer;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -75,13 +78,68 @@ public final class AstroGames {
         activity.runOnUiThread(() -> {
             com.google.android.gms.games.GamesSignInClient client = PlayGames.getGamesSignInClient(activity);
             (interactive ? client.signIn() : client.isAuthenticated()).addOnCompleteListener(task -> {
-                boolean ok = task.isSuccessful() && task.getResult() != null && task.getResult().isAuthenticated();
-                if (!ok) { auth(false, ""); return; }
-                PlayGames.getPlayersClient(activity).getCurrentPlayer().addOnCompleteListener(player ->
-                    auth(true, player.isSuccessful() && player.getResult() != null
-                        ? player.getResult().getDisplayName() : ""));
+                if (!authenticated(task)) { auth(false, ""); return; }
+                reportPlayer(null);
             });
         });
+    }
+
+    private static boolean authenticated(Task<AuthenticationResult> task) {
+        return task.isSuccessful() && task.getResult() != null && task.getResult().isAuthenticated();
+    }
+
+    /** Sends the "auth" event with the player's name, then runs next (if any). */
+    private void reportPlayer(final Runnable next) {
+        PlayGames.getPlayersClient(activity).getCurrentPlayer().addOnCompleteListener(player -> {
+            auth(true, player.isSuccessful() && player.getResult() != null
+                ? player.getResult().getDisplayName() : "");
+            if (next != null) next.run();
+        });
+    }
+
+    /**
+     * Game account sign-in through Play Games: makes sure the player is signed in to
+     * Play Games (the sheet appears only when interactive) and asks for a one-time
+     * server auth code for serverClientId (the OAuth "Web application" client of the
+     * game server credential). Unity Authentication exchanges that code for the
+     * player's account. The code goes back in a "serverAuth" event and is never logged.
+     */
+    public void requestServerAccess(final String serverClientId, final boolean interactive) {
+        if (!ready()) { serverAuth(false, "", "notConfigured"); return; }
+        if (serverClientId == null || serverClientId.trim().length() == 0) {
+            serverAuth(false, "", "noWebClientId");
+            return;
+        }
+        activity.runOnUiThread(() -> {
+            final GamesSignInClient client = PlayGames.getGamesSignInClient(activity);
+            client.isAuthenticated().addOnCompleteListener(silent -> {
+                if (authenticated(silent)) { reportPlayer(() -> serverCode(client, serverClientId)); return; }
+                if (!interactive) { serverAuth(false, "", "signedOut"); return; }
+                client.signIn().addOnCompleteListener(manual -> {
+                    if (!authenticated(manual)) { auth(false, ""); serverAuth(false, "", "signIn"); return; }
+                    reportPlayer(() -> serverCode(client, serverClientId));
+                });
+            });
+        });
+    }
+
+    private void serverCode(GamesSignInClient client, String serverClientId) {
+        client.requestServerSideAccess(serverClientId.trim(), false).addOnCompleteListener(task -> {
+            String code = task.isSuccessful() ? task.getResult() : null;
+            boolean ok = code != null && code.length() > 0;
+            serverAuth(ok, ok ? code : "", ok ? "" : "serverAccess");
+        });
+    }
+
+    private void serverAuth(boolean ok, String code, String what) {
+        try {
+            JSONObject json = new JSONObject();
+            json.put("type", "serverAuth");
+            json.put("ok", ok);
+            json.put("code", code == null ? "" : code);
+            json.put("error", what == null ? "" : what);
+            send(json);
+        } catch (Exception ignored) { }
     }
 
     private void auth(boolean ok, String name) {

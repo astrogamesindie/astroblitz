@@ -1,4 +1,8 @@
-// Unity Player Accounts + Unity Authentication + Cloud Save. Local progress remains usable offline.
+// Unity Authentication + Cloud Save. Local progress remains usable offline.
+// Sign-in: on Android with Play Games configured (GameServices.json androidWebClientId), the
+// player signs in through Play Games (no browser) and the same login feeds the ranking;
+// elsewhere, Unity Player Accounts in the browser. Players who already have a Unity account
+// keep it, and on Android their Play Games identity is linked to it once, silently.
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -21,6 +25,7 @@ namespace AstroCrawler
         private const string BaselineKey = "AstroCrawler.Account.v1.baseline";
         private const string BackupPrefix = "AstroCrawler.Account.v1.backup.";
         private const string DeletePendingKey = "AstroCrawler.Account.v1.deletePending";
+        private const string PlayGamesLinkPrefix = "AstroCrawler.Account.v1.playGamesLinked.";
         public bool DeletionPending => SignedIn && PlayerPrefs.GetString(DeletePendingKey, "") == AuthenticationService.Instance.PlayerId;
         private const float RetryInterval = 15f;
         public static AccountService Instance { get; private set; }
@@ -31,7 +36,10 @@ namespace AstroCrawler
         public bool CloudReady { get; private set; }
         public bool LoginPromptDismissed { get; private set; }
         public void DismissLoginPrompt() => LoginPromptDismissed = true;
+        /// <summary>Shown under ACCOUNT: the e-mail (Unity account) or the Play Games name.</summary>
         public string Email => PlayerPrefs.GetString(EmailKey, "");
+        /// <summary>The account signs in through Play Games on this device.</summary>
+        public bool UsesPlayGames => Leaderboards.Instance != null && Leaderboards.Instance.CanProvideServerAuth;
         public string LastError { get; private set; }
         public event Action Changed;
 
@@ -43,6 +51,8 @@ namespace AstroCrawler
         private bool handlingSignIn;
         private bool backgroundWork;
         private bool destroyed;
+        private bool playerAccounts;
+        private bool linkTried;
         private bool waitingForBrowser;
         private bool browserLeftApp;
         private float browserDeadline;
@@ -78,9 +88,12 @@ namespace AstroCrawler
                     PlayerAccountService.Instance.SignedIn += OnPlayerAccountSignedIn;
                     PlayerAccountService.Instance.SignInFailed += OnPlayerAccountFailed;
                     Application.deepLinkActivated += OnLoginDeepLink;
+                    playerAccounts = true;
                     CanSignIn = true;
                 }
                 catch (Exception exception) { Debug.LogWarning("[AstroCrawler/Account] Player Accounts: " + exception.Message); }
+                Leaderboards.EnsureCreated();
+                if (UsesPlayGames) CanSignIn = true;
                 if (SignedIn || HasCachedOwner()) await RestoreAsync();
             }
             catch (Exception exception) { Fail(exception); }
@@ -99,6 +112,7 @@ namespace AstroCrawler
                 await AuthenticationService.Instance.SignInAnonymouslyAsync(); // Restores this cached player, not a new guest.
             }
             if (!destroyed) await SyncAfterSignIn();
+            if (!destroyed) LinkPlayGamesInBackground();
         }
 
         private void OnDestroy()
@@ -107,7 +121,7 @@ namespace AstroCrawler
             destroyed = true;
             CloudReady = false;
             Instance = null;
-            if (CanSignIn)
+            if (playerAccounts)
             {
                 PlayerAccountService.Instance.SignedIn -= OnPlayerAccountSignedIn;
                 PlayerAccountService.Instance.SignInFailed -= OnPlayerAccountFailed;
@@ -123,7 +137,8 @@ namespace AstroCrawler
             Notify();
             try
             {
-                if (PlayerAccountService.Instance.IsSignedIn) OnPlayerAccountSignedIn();
+                if (UsesPlayGames) Leaderboards.Instance.RequestServerAuthCode(true, OnPlayGamesCode);
+                else if (PlayerAccountService.Instance.IsSignedIn) OnPlayerAccountSignedIn();
                 else
                 {
                     waitingForBrowser = true;
@@ -157,9 +172,76 @@ namespace AstroCrawler
                 }
                 finally { cloudGate.Release(); }
                 await SyncAfterSignIn();
+                if (!destroyed) LinkPlayGamesInBackground();
             }
             catch (Exception exception) { Fail(exception); }
             finally { handlingSignIn = false; Busy = false; Notify(); }
+        }
+
+        private async void OnPlayGamesCode(string code)
+        {
+            if (destroyed) return;
+            if (string.IsNullOrEmpty(code))
+            {
+                Fail(new InvalidOperationException("Play Games sign-in was cancelled or failed."));
+                Busy = false;
+                Notify();
+                return;
+            }
+            handlingSignIn = true;
+            CloudReady = false;
+            Notify();
+            try
+            {
+                await cloudGate.WaitAsync();
+                try
+                {
+                    await AuthenticationService.Instance.SignInWithGooglePlayGamesAsync(code);
+                    if (destroyed) return;
+                    PlayerPrefs.SetString(EmailKey, Leaderboards.Instance != null ? Leaderboards.Instance.PlayerName : "");
+                    PlayerPrefs.SetInt(PlayGamesLinkPrefix + AuthenticationService.Instance.PlayerId, 1);
+                    PlayerPrefs.Save();
+                }
+                finally { cloudGate.Release(); }
+                await SyncAfterSignIn();
+            }
+            catch (Exception exception) { Fail(exception); }
+            finally { handlingSignIn = false; Busy = false; Notify(); }
+        }
+
+        /// <summary>
+        /// A player who signed in with a Unity account gets Play Games added to that same
+        /// account, so a later Play Games sign-in (new phone, after signing out) opens the
+        /// same save. Silent: no sheet, once per player, and only when Play Games is
+        /// already signed in. If this Play Games already belongs to another account, nothing changes.
+        /// </summary>
+        private void LinkPlayGamesInBackground()
+        {
+            if (linkTried || !UsesPlayGames || !SignedIn) return;
+            var playerId = AuthenticationService.Instance.PlayerId;
+            if (string.IsNullOrEmpty(playerId) || PlayerPrefs.GetInt(PlayGamesLinkPrefix + playerId, 0) == 1) return;
+            linkTried = true;
+            Leaderboards.Instance.RequestServerAuthCode(false, async code =>
+            {
+                if (string.IsNullOrEmpty(code) || destroyed || !SignedIn || AuthenticationService.Instance.PlayerId != playerId) return;
+                try
+                {
+                    await AuthenticationService.Instance.LinkWithGooglePlayGamesAsync(code);
+                    PlayerPrefs.SetInt(PlayGamesLinkPrefix + playerId, 1);
+                }
+                catch (AuthenticationException exception)
+                {
+                    // Already linked (here or to another account): never retry for this player.
+                    PlayerPrefs.SetInt(PlayGamesLinkPrefix + playerId, 1);
+                    Debug.LogWarning("[AstroCrawler/Account] Play Games link: " + exception.ErrorCode);
+                }
+                catch (Exception exception)
+                {
+                    Debug.LogWarning("[AstroCrawler/Account] Play Games link: " + exception.GetType().Name);
+                    return;
+                }
+                PlayerPrefs.Save();
+            });
         }
 
         private void OnPlayerAccountFailed(RequestFailedException exception)
@@ -191,7 +273,8 @@ namespace AstroCrawler
                     throw new InvalidOperationException("Progress changed during sign-out; it remains saved locally.");
                 if (destroyed) return;
                 AuthenticationService.Instance.SignOut(true);
-                if (CanSignIn) PlayerAccountService.Instance.SignOut();
+                // Play Games v2 has no sign-out: it stays on for the ranking, and "Sign in" brings the account back.
+                if (playerAccounts) PlayerAccountService.Instance.SignOut();
                 CloudReady = false;
                 LoginPromptDismissed = false;
                 PlayerPrefs.DeleteKey(OwnerKey);
@@ -227,7 +310,7 @@ namespace AstroCrawler
                 await AuthenticationService.Instance.DeleteAccountAsync();
                 if (SignedIn) throw new InvalidOperationException("Account deletion was not confirmed.");
                 // This deletes the game's UGS identity, not the shared Unity Player Account.
-                if (CanSignIn)
+                if (playerAccounts)
                 {
                     try { PlayerAccountService.Instance.SignOut(); }
                     catch (Exception) { Debug.LogWarning("[AstroCrawler/Account] Provider sign-out unavailable after game account deletion."); }
