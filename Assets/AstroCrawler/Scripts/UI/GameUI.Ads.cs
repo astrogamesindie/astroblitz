@@ -44,8 +44,14 @@ namespace AstroCrawler
             BuildRewardsPanel();
             adPrivacyButton = UIFactory.Button(settingsPage, "AdPrivacy", "", UIFactory.PanelDeep,
                 UIFactory.Ink, UIFactory.TextCaption, Sound.Tap);
+            // Retrato: centrado abaixo do painel de Ajustes. Paisagem: o painel
+            // ocupa a altura toda e o botão cobria a última linha; vai para a
+            // coluna vazia à esquerda do painel (o card do Astro Survivor fica
+            // na da direita), alinhado embaixo.
+            var privacyWidth = UIFactory.Portrait ? 720f : 340f;
+            var privacyX = UIFactory.Portrait ? 0f : -(UIFactory.Pick(1060f, 1000f) * 0.5f + 36f + privacyWidth * 0.5f);
             UIFactory.Place(adPrivacyButton.GetComponent<RectTransform>(), new Vector2(0.5f, 0f),
-                new Vector2(0f, 28f), new Vector2(720f, 104f));
+                new Vector2(privacyX, 28f), new Vector2(privacyWidth, UIFactory.Portrait ? 104f : 120f));
             // Era um link só de texto (74 de altura); agora é uma ação com ícone de escudo.
             StyleCutAction(adPrivacyButton, CutFrameSprite, WithAlpha(UIFactory.Accent, 0.45f), UIFactory.ActionFillMuted);
             var privacyIcon = UIFactory.Rect(adPrivacyButton.transform, "Glyph", UIFactory.Ink, ArtLibrary.IconShield);
@@ -53,7 +59,20 @@ namespace AstroCrawler
             privacyIcon.preserveAspect = true;
             privacyIcon.raycastTarget = false;
             var privacyCaption = adPrivacyButton.transform.Find("Caption") as RectTransform;
-            if (privacyCaption != null) privacyCaption.offsetMin = new Vector2(96f, privacyCaption.offsetMin.y);
+            if (privacyCaption != null)
+            {
+                privacyCaption.offsetMin = new Vector2(96f, privacyCaption.offsetMin.y);
+                if (!UIFactory.Portrait)
+                {
+                    // Coluna estreita: o rótulo quebra em duas linhas.
+                    privacyCaption.offsetMax = new Vector2(-16f, privacyCaption.offsetMax.y);
+                    var privacyLabel = privacyCaption.GetComponent<TMP_Text>();
+                    privacyLabel.textWrappingMode = TextWrappingModes.Normal;
+                    privacyLabel.enableAutoSizing = true;
+                    privacyLabel.fontSizeMin = 20f;
+                    privacyLabel.fontSizeMax = UIFactory.TextCaption;
+                }
+            }
             Rebind(adPrivacyButton, () => ads.ShowPrivacyOptions());
             RefreshAdControls();
         }

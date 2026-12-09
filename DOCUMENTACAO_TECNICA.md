@@ -485,9 +485,11 @@ e 2), **mantendo o calendário de boas-vindas de 5 dias**.
 - **Retrato:** é a nona linha do painel de Ajustes (`BuildAstroSurvivorRow`);
   `SettingsRows` vale 9 em retrato e 8 em paisagem.
 - **Paisagem:** é um card vertical à direita do painel
-  (`BuildAstroSurvivorCard`). O painel já ocupa a altura toda, e com o banner
-  o botão "Privacidade dos anúncios" fica por cima da última linha (isso já
-  acontecia com "Notas da versão" antes desta mudança).
+  (`BuildAstroSurvivorCard`), porque o painel já ocupa a altura toda.
+- **Privacidade dos anúncios** (`UI/GameUI.Ads.cs`): em retrato continua
+  centrado abaixo do painel. Em paisagem vai para a coluna vazia à esquerda do
+  painel, alinhado embaixo, com 340 de largura e o rótulo em duas linhas;
+  antes, com o banner, ele cobria a linha "Notas da versão".
 - Textos: português, inglês e espanhol no código; alemão, francês e italiano
   em `Localization/de|fr|it.json`. Japonês, coreano, chinês e hindi caem no
   inglês, porque as fontes desses idiomas são subconjuntos e os glifos novos
@@ -498,24 +500,25 @@ e 2), **mantendo o calendário de boas-vindas de 5 dias**.
 
 ### 08/12/2026 — Ajustes: card do Astro Survivor
 
-- **Pedido do usuário:** colocar no menu de opções um botão divulgando o
-  Astro Survivor, com o link da Play Store, no estilo do card "outro jogo dos
-  mesmos desenvolvedores" que o Astro Survivor usa para o Astro Blitz.
+- **Pedidos do usuário:**
+  1. colocar no menu de opções um botão divulgando o Astro Survivor, com o
+     link da Play Store, no estilo do card "outro jogo dos mesmos
+     desenvolvedores" que o Astro Survivor usa para o Astro Blitz;
+  2. corrigir "Privacidade dos anúncios" cobrindo "Notas da versão" em
+     paisagem.
 - **O que mudou:** seção "Divulgação do Astro Survivor em Ajustes" acima.
-- **Arquivos:** `UI/GameUI.Menu.cs`, `UI/GameUI.cs` (`LayoutVersion` 37 → 38,
+- **Arquivos:** `UI/GameUI.Menu.cs`, `UI/GameUI.Ads.cs`, `UI/GameUI.cs` (`LayoutVersion` 37 → 38,
   para uma cena assada antes ser reconstruída), `Localization/de.json`,
   `fr.json`, `it.json` e o ícone novo em `Art/CrossPromo/`.
 - **Validação executada:**
   - compilação no editor, sem erros;
   - Play Mode em 1080 × 1920 com banner de teste: a nona linha cabe acima de
     "Privacidade dos anúncios";
-  - Play Mode em 2340 × 1080: o card fica à direita do painel, sem
-    sobreposição;
+  - Play Mode em 2340 × 1080 com banner de teste: o card fica à direita do
+    painel e "Privacidade dos anúncios" à esquerda, sem cobrir nenhuma linha;
   - o toque não foi testado (abriria o navegador), nem num aparelho.
-- **Pendências:**
-  - a cena não foi assada de novo (Tools > AstroCrawler > Reassar interface);
-  - em paisagem com banner, "Privacidade dos anúncios" cobre a linha "Notas da
-    versão" (problema anterior a esta mudança).
+- **Pendência:** a cena não foi assada de novo (Tools > AstroCrawler >
+  Reassar interface).
 
 ### 09/12/2026 — ID do cliente Web do Play Games cadastrado
 
